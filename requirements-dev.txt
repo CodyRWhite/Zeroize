@@ -1,6 +1,6 @@
 -r requirements.txt
 
 pytest>=9.2.0
-ruff>=0.17.6
+ruff>=0.17.8
 # Renders built PDFs to images so certificate layout changes can be reviewed.
-pymupdf>=2.1
+pymupdf>=2.3
