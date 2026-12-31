@@ -1721,7 +1721,9 @@ fi
 
 FINAL="$OUTPUT_DIR/${IMAGE_NAME}.iso"
 mv "$IMAGE" "$FINAL"
-sha256sum "$FINAL" > "$FINAL.sha256"
+# Run beside the file, so the sums record a bare name that "sha256sum -c" finds
+# wherever it was downloaded to.
+(cd "$(dirname "$FINAL")" && sha256sum "$(basename "$FINAL")" > "$(basename "$FINAL").sha256")
 
 # ---------------------------------------------------------------------------
 # USB image: the same thing plus a writable certificate partition
@@ -1794,7 +1796,8 @@ with open(image_path, "r+b") as image:
 print(f"registered partition 3: start LBA {start_lba}, {sector_count} sectors")
 MBRPY
 
-    sha256sum "$USB_IMAGE" > "$USB_IMAGE.sha256"
+    (cd "$(dirname "$USB_IMAGE")" &&
+        sha256sum "$(basename "$USB_IMAGE")" > "$(basename "$USB_IMAGE").sha256")
     echo "==> Built $USB_IMAGE"
 else
     USB_IMAGE=""
