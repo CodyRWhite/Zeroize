@@ -1,0 +1,5 @@
+# What the test suite needs, and no more. CI installs this file, and
+# requirements-dev.txt includes it.
+-r requirements.txt
+
+pytest==9.2.0
