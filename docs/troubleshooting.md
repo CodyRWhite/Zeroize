@@ -96,6 +96,16 @@ The export holds serial numbers and the computer's name. Its `config.json` is a 
 
 Logs are in `/var/log/zeroize/`, one file per run. Zeroize keeps the newest 60 and deletes those older than a year, so copy out any you have to keep.
 
+## Remote Access on the Live Image
+
+The live image has an SSH server that is **off** unless you ask for it. To turn it on, attach a FAT32 stick labelled `DIAGS` with your public key in a file called `authorized_keys`, then boot.
+
+- **Log in as `root`** with the matching key. Password logins are off.
+- **Find the address** in `ssh-access.txt`, which the live system writes to that stick once it has a network connection, along with the host key fingerprints.
+
+> [!WARNING]
+> Whoever holds that key has full control of the machine and its drives. Attach such a stick only on purpose, and remove it from machines that don't need it.
+
 ## Report a Problem
 
 Open an issue on the [project page](https://github.com/CodyRWhite/Zeroize/issues). Remove serial numbers and names from anything you attach.
