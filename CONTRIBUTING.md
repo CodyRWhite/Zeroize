@@ -64,6 +64,11 @@ it only in a virtual machine. A chroot is not a sandbox.
 
 Commit and pull request titles are plain sentences that say what changes.
 
+**The templates are checked.** Issues and pull requests need text under each
+heading. Tick each line of the checklist, or write `(n/a: reason)` after it. A
+comment says what is still missing, and an edit runs the check again. An
+incomplete issue closes after 14 days without an answer.
+
 ## Keep Private Things Out
 
 Certificates, logs and diagnostics exports carry serial numbers and details of

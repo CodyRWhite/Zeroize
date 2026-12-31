@@ -1,0 +1,16 @@
+name: Something else
+description: An idea, a question, or a problem with the docs.
+body:
+  - type: textarea
+    id: about
+    attributes:
+      label: What is it about
+      description: Name the page, erase method or part of the program if there is one. Leave out serial numbers, host names and customer names.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What should be different
+    validations:
+      required: true
