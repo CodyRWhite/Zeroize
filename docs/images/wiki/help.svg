@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" width="64" height="64">
+  <title>Troubleshooting</title>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#16181D" stroke="#7A8794" stroke-width="2"/>
+  <g fill="none" stroke="#FF6B1A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 24c0-11 17-11 17 0 0 7-9 7-9 15"/><path d="M32 50v.5"/></g>
+</svg>

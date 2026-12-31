@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img">
+  <title>Zeroize: Purge-grade drive erasure with proof, for Linux.</title>
+  <rect width="960" height="360" rx="18" fill="#16181D"/>
+  <rect y="300" width="960" height="6" fill="#FF6B1A"/>
+  <g transform="translate(396 26) scale(1.68)"><ellipse cx="50" cy="50" rx="30" ry="38" fill="none" stroke="#FFFFFF" stroke-width="11"/><line x1="26" y1="18" x2="74" y2="82" stroke="#FF6B1A" stroke-width="11" stroke-linecap="round"/></g>
+  <text x="480" y="238" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="58" font-weight="bold" letter-spacing="8" fill="#FFFFFF">ZEROIZE</text>
+  <text x="480" y="280" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="32" fill="#EAEDF1">Purge-grade drive erasure with proof, for Linux.</text>
+</svg>

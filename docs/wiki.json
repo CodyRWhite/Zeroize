@@ -1,0 +1,71 @@
+{
+  "name": "Zeroize",
+  "tagline": "Purge-grade drive erasure with proof, for Linux.",
+  "introduction": "{name} erases whole drives with a method each drive accepts, checks the result, and writes a PDF certificate. Run it from a live USB stick or install it on Linux.",
+  "notice": "**Erasing is permanent.** Check every serial number against the label on the drive before you start.",
+  "mark": "docs/images/wiki/mark.svg",
+  "banner": "docs/images/wiki/banner.svg",
+  "start": [
+    {
+      "title": "Get it",
+      "text": "[Download {name}](getting-started.md#choose-a-download) and [write the live image](getting-started.md#write-the-live-image) to a USB stick."
+    },
+    {
+      "title": "Check",
+      "text": "Read [what is protected](erasing-drives.md#what-is-protected) and match every serial number."
+    },
+    {
+      "title": "Erase",
+      "text": "[Erase the drives](erasing-drives.md#erase-in-the-window), then [keep the certificate](certificates.md)."
+    }
+  ],
+  "overview": {
+    "file": "docs/images/wiki/overview.svg",
+    "alt": "How a run goes: find the drives, pick a method, confirm, erase, verify, then write the certificate.",
+    "caption": "One run, from drive list to certificate."
+  },
+  "guides": [
+    {
+      "title": "Getting Started",
+      "file": "docs/getting-started.md",
+      "group": "Get started",
+      "icon": "docs/images/wiki/start.svg",
+      "summary": "Downloads, the live USB stick, installing and requirements."
+    },
+    {
+      "title": "Erasing Drives",
+      "file": "docs/erasing-drives.md",
+      "group": "Get started",
+      "icon": "docs/images/wiki/erase.svg",
+      "summary": "What is destroyed, what is protected, and the steps of a run."
+    },
+    {
+      "title": "Erase Methods",
+      "file": "docs/erase-methods.md",
+      "group": "Go further",
+      "icon": "docs/images/wiki/methods.svg",
+      "summary": "Which method is recommended, what each one is, and its limits."
+    },
+    {
+      "title": "Certificates",
+      "file": "docs/certificates.md",
+      "group": "Go further",
+      "icon": "docs/images/wiki/certificate.svg",
+      "summary": "What the PDF says, where it's saved and how to put your name on it."
+    },
+    {
+      "title": "Command Line and Settings",
+      "file": "docs/command-line.md",
+      "group": "Go further",
+      "icon": "docs/images/wiki/terminal.svg",
+      "summary": "Commands, test modes and every setting."
+    },
+    {
+      "title": "Troubleshooting",
+      "file": "docs/troubleshooting.md",
+      "group": "Trouble",
+      "icon": "docs/images/wiki/help.svg",
+      "summary": "Frozen drives, locked drives, failed runs, boot problems and diagnostics."
+    }
+  ]
+}
