@@ -608,8 +608,59 @@ def test_simulation_holds_back_every_question_to_a_drive(machine):
 
 
 # --------------------------------------------------------------------------
-# The window
+# What is left behind
 # --------------------------------------------------------------------------
+
+@pytest.mark.parametrize("mode", ["--dry-run", "--simulate"])
+def test_no_certificate_is_written_for_a_rehearsal(machine, monkeypatch, capsys, tmp_path, mode):
+    """It would carry a serial number, "Success" and a seal, for no erase."""
+    method = METHODS_BY_KEY["ata-secure-erase"]
+    device = dataclasses.replace(_drive_for(method), simulated=mode == "--simulate")
+    monkeypatch.setattr(discovery, "discover_devices", lambda **_kwargs: [device])
+
+    status = cli.main(
+        [mode, "erase", "--device", device.path, "--method", method.key,
+         "--certificate-dir", str(tmp_path), "--yes-i-am-sure"]
+    )  # fmt: skip
+
+    output = capsys.readouterr().out
+    assert status == 0
+    assert list(tmp_path.iterdir()) == []
+    assert "ERASED (" not in output.replace("NOT ERASED (", "")
+    assert "No certificate" in output
+
+
+def test_the_certificate_code_refuses_a_rehearsal(machine, monkeypatch, tmp_path):
+    from zeroize.certificate import RehearsalError, issue_certificate
+
+    process.set_dry_run(True)
+    method = METHODS_BY_KEY["ata-secure-erase"]
+    summary = _erase(_drive_for(method), method, monkeypatch)
+
+    assert summary.rehearsal == "dry run"
+    assert summary.results[0].result_word == "Not erased"
+    with pytest.raises(RehearsalError):
+        issue_certificate(summary, Settings(), output_directory=tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_rehearsal_stays_one_after_the_switch_is_turned_off(machine, monkeypatch):
+    """The record says what happened then, not which mode is on now."""
+    process.set_dry_run(True)
+    method = METHODS_BY_KEY["ata-secure-erase"]
+    summary = _erase(_drive_for(method), method, monkeypatch)
+    process.set_dry_run(False)
+
+    assert summary.rehearsal == "dry run"
+
+
+def test_a_real_erase_is_not_a_rehearsal(machine, monkeypatch):
+    method = METHODS_BY_KEY["ata-secure-erase"]
+    summary = _erase(_drive_for(method), method, monkeypatch)
+
+    assert summary.rehearsal == ""
+    assert summary.results[0].result_word == "Erased"
+
 
 @pytest.fixture
 def window_class(monkeypatch):
@@ -666,3 +717,20 @@ def test_the_first_scan_unfreezes_only_for_real(
     window_class.MainWindow.refresh_devices(window)
 
     assert asked["auto_unfreeze"] is detaches
+
+
+def test_the_window_shows_a_rehearsal_as_one(machine, monkeypatch, window_class):
+    process.set_dry_run(True)
+    method = METHODS_BY_KEY["ata-secure-erase"]
+    summary = _erase(_drive_for(method), method, monkeypatch)
+    window = MagicMock()
+    issue = MagicMock()
+    monkeypatch.setattr(window_class, "issue_certificate", issue)
+
+    window_class.MainWindow._on_run_finished(window, summary)
+
+    issue.assert_not_called()
+    window._result_view.show_result.assert_not_called()
+    window._result_view.show_rehearsal.assert_called_once_with(
+        mode="dry run", serials=["TEST-SERIAL"], problems=[]
+    )

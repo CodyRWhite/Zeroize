@@ -610,6 +610,22 @@ class MainWindow(Adw.ApplicationWindow):
             self._set_controls_busy(False)
             return GLib.SOURCE_REMOVE
 
+        if summary.rehearsal:
+            self._certificate_path = None
+            self._progress_view.finish(f"The {summary.rehearsal} finished - no drive was erased")
+            self._result_view.show_rehearsal(
+                mode=summary.rehearsal,
+                serials=summary.serials,
+                problems=[
+                    f"{result.device.path}: {message}"
+                    for result in summary.results
+                    for message in result.error_messages
+                ],
+            )
+            self._show_page(_PAGE_RESULT)
+            self._set_controls_busy(False)
+            return GLib.SOURCE_REMOVE
+
         succeeded = sum(1 for result in summary.results if result.succeeded)
         failed = len(summary.results) - succeeded
         self._progress_view.finish(

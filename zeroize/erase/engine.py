@@ -205,6 +205,7 @@ class EraseRun:
             commands=context.commands,
             uninterrupted=not self._cancel_event.is_set(),
             bytes_written=outcome.bytes_written,
+            rehearsal="simulation" if device.simulated else rehearsal_mode(),
         )
 
         with self._results_lock:

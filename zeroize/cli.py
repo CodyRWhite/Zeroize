@@ -46,12 +46,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--simulate",
         action="store_true",
-        help="use a fixed set of fictitious drives; no hardware is touched",
+        help=(
+            "use a fixed set of fictitious drives; no real drive is read or "
+            "changed, and no certificate is written"
+        ),
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="enumerate real drives, but log and skip every command that would change one",
+        help=(
+            "read real drives, but log and skip everything that would change "
+            "one; nothing is erased, detached or suspended, and no certificate "
+            "is written"
+        ),
     )
     parser.add_argument("--verbose", action="store_true", help="log at debug level")
     parser.add_argument(
@@ -371,6 +378,10 @@ def _command_erase(arguments, settings, simulate: bool) -> int:
         print(f"{result.device.path}: {status} ({result.device.serial or 'no serial'})")
         for message in result.error_messages:
             print(f"    {message}", file=sys.stderr)
+
+    if summary.rehearsal:
+        print(f"\nThis was a {summary.rehearsal}: no drive was erased. No certificate was written.")
+        return 0 if summary.all_succeeded else 1
 
     try:
         pdf_path, _json_path = issue_certificate(
