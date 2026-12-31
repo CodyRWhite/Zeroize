@@ -84,6 +84,7 @@ The user guides. The wiki is built from these.
 | File | Purpose |
 |---|---|
 | [`build.py`](../build.py) | The single build entrypoint: `stage`, `deb`, `rpm`, `iso`, `all`, `clean`. |
+| [`building.md`](building.md) | How to build the packages and the image, and the development commands. |
 | [`packaging/share/bin/zeroize`](../packaging/share/bin/zeroize) | The installed launcher. |
 | [`packaging/share/applications/`](../packaging/share/applications/) | The `.desktop` entry, which launches via `pkexec`. |
 | [`packaging/share/polkit/`](../packaging/share/polkit/) | The polkit action authorising the escalation. |

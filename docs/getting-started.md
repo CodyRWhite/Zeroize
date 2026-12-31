@@ -18,7 +18,9 @@ All files are on the [releases page](https://github.com/CodyRWhite/Zeroize/relea
 | To install on Debian or Ubuntu | `zeroize_1.1.0_all.deb` |
 | To install on Fedora or openSUSE Tumbleweed | `zeroize-1.1.0-1.noarch.rpm` |
 
-For most jobs you want the USB image. It boots to a desktop with Zeroize already running, and it has a partition called `ZEROIZE-OUT` where certificates, logs and diagnostics are saved.
+For most jobs you want the USB image. It boots to a desktop with Zeroize already running, and it has a partition called `ZEROIZE-OUT` where certificates, logs and diagnostics are saved. There's nothing to install on the machine.
+
+That partition is the third one on the stick, and Windows can read it.
 
 ## Write the Live Image
 
@@ -76,9 +78,11 @@ A stick written from the USB image reports that **only the boot sector differs**
 
 The image boots with Secure Boot on. If the machine refuses it, the usual reason is that the firmware trusts Microsoft's Windows certificate but not the third-party one. See [the machine won't boot the stick](troubleshooting.md#the-machine-wont-boot-the-stick).
 
-The desktop logs in by itself and Zeroize starts a few seconds later. There's no password prompt.
+The desktop logs in by itself and Zeroize starts a few seconds later. If you close it, start it again from the desktop icon.
 
-- **The certificate partition grows** to fill the stick on the first boot, up to 32 GB. Give it a moment.
+There's no password prompt, because the live account has no password. That rule is only on the live image, never in the packages.
+
+- **The certificate partition grows** from 1 GB to fill the stick on the first boot, up to 32 GB. Give it a moment.
 - **SATA drives may be detached and re-attached** on the first scan, to unfreeze them. That changes no data. See [frozen drives](troubleshooting.md#a-sata-drive-is-frozen).
 
 > [!TIP]
@@ -111,6 +115,7 @@ An upgrade keeps your `/etc/zeroize/config.json`. On Debian and Ubuntu, `apt rem
 
 - **Linux on x86-64**, with `python3` 3.11 or newer. Debian 12, Ubuntu 24.04, Fedora 40 and openSUSE Tumbleweed have what the packages ask for. On anything older, use the live USB.
 - **For the window:** GTK 4.8+, libadwaita 1.2+ and PyGObject. The command line needs none of them.
+- **For the certificate:** ReportLab. The packages take it, and everything else, from your distribution. Nothing is bundled.
 - **Tools:** `nvme-cli`, `hdparm`, `sg3_utils`, `util-linux` and `udev`. `dmidecode`, `smartmontools` and `parted` are recommended.
 - **Root.**
 
@@ -124,4 +129,4 @@ python3 build.py rpm   # needs rpmbuild
 python3 build.py iso   # needs live-build on Debian or Ubuntu, and root
 ```
 
-The results land in `build/dist/`. The [live image guide](../packaging/iso/README.md) covers building the image, including the size of the certificate partition.
+The results land in `build/dist/`. [Building and development](building.md) has the details, and the [live image guide](../packaging/iso/README.md) covers building the image, including the size of the certificate partition.
