@@ -52,7 +52,8 @@ jobs:
           cache: pip
 
       - name: Install ruff
-        run: pip install --disable-pip-version-check "ruff>=0.5"
+        # The version comes from requirements-dev.txt, so it is written down once.
+        run: pip install --disable-pip-version-check "$(grep '^ruff==' requirements-dev.txt)"
 
       - name: Lint
         run: ruff check --output-format=github .
@@ -75,7 +76,7 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install --disable-pip-version-check -r requirements-dev.txt
+        run: pip install --disable-pip-version-check -r requirements-test.txt
 
       - name: Run tests
         # PyGObject is absent on the runner, and that is the point: the
