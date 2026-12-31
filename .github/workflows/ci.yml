@@ -1,21 +1,19 @@
 name: CI
 
-# Every push and pull request. Deliberately does NOT build the live ISO: that
-# takes fifteen minutes and needs root, a loop device and ten gigabytes of
-# scratch, none of which should stand between a contributor and a green tick on
-# a one-line change. The ISO has its own workflow.
+# Every pull request, and every push to main. Deliberately does NOT build the
+# live ISO: that takes fifteen minutes and needs root, a loop device and ten
+# gigabytes of scratch, none of which should stand between a contributor and a
+# green tick on a one-line change. The ISO has its own workflow.
 on:
   push:
     branches: [main]
-    # Documentation, licensing and repository furniture cannot change what the
-    # software does, and a twelve-minute matrix build to prove a typo fix is
-    # still a typo fix is a waste of everyone's attention - including the
-    # reviewer who learns to ignore a red tick.
+    # A push to main that only touches documentation, licensing or repository
+    # furniture cannot change what the software does, so it is not run again.
     #
     # .gitattributes is deliberately NOT here. It decides whether shell scripts
-    # check out with CRLF, which the "Refuse carriage returns" job exists to
-    # catch, so a change to it is exactly when that job should run.
-    paths-ignore: &docs
+    # check out with CRLF, which the "Refuse carriage returns" step exists to
+    # catch, so a change to it is exactly when that step should run.
+    paths-ignore:
       - "**/*.md"
       - "docs/**"
       - "LICENSE"
@@ -28,8 +26,10 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE*"
       - ".github/CODEOWNERS"
+  # No path filter here. A workflow that a filter leaves out reports nothing at
+  # all, so a required check would wait for ever on a documentation-only pull
+  # request. The whole run takes about a minute, so every pull request gets it.
   pull_request:
-    paths-ignore: *docs
   workflow_dispatch:
 
 permissions:
@@ -175,3 +175,21 @@ jobs:
             build/dist/*.rpm
           if-no-files-found: error
           retention-days: 14
+
+  # The one check to require in branch protection. It reports on every run, and
+  # fails unless every job it needs succeeded. A skipped job counts as passed for
+  # a required check, which is why this one always runs and reads the results
+  # itself. A new job has to be added to `needs`.
+  passed:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [lint, test, scripts, package]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every job to have succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' >/dev/null
