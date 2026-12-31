@@ -28,7 +28,7 @@ from pathlib import Path
 from . import __app_name__, __tagline__, __version__
 from .config import load_settings
 from .logging_setup import get_logger, setup_logging
-from .process import set_dry_run
+from .process import rehearsal_mode, set_dry_run, set_simulation
 
 _log = get_logger("Cli")
 
@@ -204,7 +204,13 @@ def _command_unfreeze(arguments, simulate: bool) -> int:
     """
     from .discovery import discover_devices
     from .erase.methods import availability_for
-    from .erase.unfreeze import can_attempt, needs_suspend, suspend_warning, unfreeze
+    from .erase.unfreeze import (
+        can_attempt,
+        needs_suspend,
+        rehearsal_notice,
+        suspend_warning,
+        unfreeze,
+    )
 
     devices = {device.path: device for device in discover_devices(simulate=simulate)}
     device = devices.get(arguments.device)
@@ -218,6 +224,11 @@ def _command_unfreeze(arguments, simulate: bool) -> int:
     problem = can_attempt(device)
     if problem:
         print(f"{arguments.device}: {problem}")
+        return 0
+
+    notice = rehearsal_notice(device)
+    if notice:
+        print(f"{arguments.device}: {notice}")
         return 0
 
     allow_suspend = bool(getattr(arguments, "suspend", False))
@@ -341,6 +352,9 @@ def _command_erase(arguments, settings, simulate: bool) -> int:
             f"{format_size(device.size_bytes)}) with {method.certificate_name}"
         )
 
+    if rehearsal_mode():
+        print(f"This is a {rehearsal_mode()}: nothing will be erased.")
+
     def report(update) -> None:
         percent = f"{update.percent:.0f}%" if update.percent is not None else "  --"
         print(f"  [{update.device_path}] {percent}  {update.message}")
@@ -381,6 +395,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if arguments.dry_run:
         set_dry_run(True)
+    if arguments.simulate:
+        set_simulation(True)
 
     settings = load_settings()
 

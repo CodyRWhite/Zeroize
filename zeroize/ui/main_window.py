@@ -38,7 +38,7 @@ from ..erase.engine import EraseRun  # noqa: E402
 from ..logging_setup import get_logger  # noqa: E402
 from ..models import Device, EraseMethod, RunSummary, format_size  # noqa: E402
 from ..paths import invoking_user_name, invoking_user_uid  # noqa: E402
-from ..process import is_dry_run  # noqa: E402
+from ..process import is_dry_run, rehearsal_mode  # noqa: E402
 from .device_row import DeviceRow  # noqa: E402
 from .dialogs import (  # noqa: E402
     ConfirmEraseDialog,
@@ -137,11 +137,11 @@ class MainWindow(Adw.ApplicationWindow):
         messages: list[str] = []
         if self._simulate:
             messages.append(
-                "SIMULATION MODE - the drives listed are fictitious and no hardware will be touched."
+                "SIMULATION MODE - the drives listed are fictitious. No real drive is read or changed."
             )
         if is_dry_run():
             messages.append(
-                "DRY RUN - drives are real, but every command that would change one is logged and skipped."
+                "DRY RUN - drives are real, but everything that would change one is logged and skipped."
             )
 
         if not messages:
@@ -228,6 +228,7 @@ class MainWindow(Adw.ApplicationWindow):
         auto_unfreeze = (
             self._first_scan
             and not self._simulate
+            and not rehearsal_mode()
             and self._settings.safety.auto_unfreeze_on_scan
         )
         self._first_scan = False
@@ -350,11 +351,16 @@ class MainWindow(Adw.ApplicationWindow):
         Runs on a worker thread: the detach-and-rescan takes a few seconds, and
         blocking the main loop for that long makes the window look crashed.
         """
-        from ..erase.unfreeze import can_attempt
+        from ..erase.unfreeze import can_attempt, rehearsal_notice
 
         problem = can_attempt(device)
         if problem:
             show_message(self, "Cannot unfreeze this drive", problem, error=True)
+            return
+
+        notice = rehearsal_notice(device)
+        if notice:
+            show_message(self, "Nothing was unfrozen", notice)
             return
 
         _log.info("Operator requested an unfreeze of %s", device.path)

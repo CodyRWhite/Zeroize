@@ -34,7 +34,7 @@ from .discovery.nvme import controller_path_for
 from .discovery.volumes import find_writable_volume
 from .logging_setup import get_logger
 from .models import Device
-from .process import run, tool_available
+from .process import rehearsal_mode, run, tool_available
 
 _log = get_logger("Diagnostics")
 
@@ -72,6 +72,9 @@ def _capture(target: Path, argv: list[str]) -> None:
             target.write_text(f"{argv[0]} is not installed\n", encoding="utf-8")
             return
         result = run(argv, timeout=60.0, log_output=False)
+        if result.skipped:
+            target.write_text(f"not run in a {rehearsal_mode()}\n", encoding="utf-8")
+            return
         body = result.stdout or ""
         if result.stderr:
             body += f"\n--- stderr ---\n{result.stderr}"
@@ -95,6 +98,13 @@ def _capture_drive_detail(directory: Path, devices: list[Device]) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for device in devices:
         safe = device.name.replace("/", "_")
+        if device.simulated:
+            # The path may be the name of a real drive. Asking that one would
+            # file its answers under an invented serial number.
+            (directory / f"{safe}.txt").write_text(
+                "not run - this drive is simulated\n", encoding="utf-8"
+            )
+            continue
         if device.kind.value == "nvme":
             controller = controller_path_for(device.path)
             for suffix, argv in (

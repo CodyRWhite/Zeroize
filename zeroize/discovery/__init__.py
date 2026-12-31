@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from ..logging_setup import get_logger
 from ..models import Device
-from ..process import run
+from ..process import rehearsal_mode, run
 from .ata import enrich_ata_devices, read_ata_security
 from .block_devices import discover_block_devices
 from .nvme import controller_path_for, enrich_nvme_devices, read_capabilities, read_sanitize_status
@@ -65,10 +65,13 @@ def refresh_stale_caches(devices: list[Device]) -> bool:
     Every failure is silent and expected. A busy drive, or a transport without
     the ioctl, simply keeps the listing it had.
     """
+    if rehearsal_mode():
+        return False
+
     refreshed = False
 
     for device in devices:
-        if not device.can_be_erased or device.is_mounted:
+        if device.simulated or not device.can_be_erased or device.is_mounted:
             continue
 
         # Drop the partition device nodes first. Without this the kernel keeps
@@ -118,8 +121,8 @@ def discover_devices(
     """Return every attached drive with capabilities and protection resolved.
 
     ``simulate`` swaps in a fixed set of fake drives covering the interesting
-    capability combinations, so the UI and the certificate can be exercised on
-    a machine with nothing to erase.
+    capability combinations, so the UI can be exercised on a machine with nothing to
+    erase.
 
     ``auto_unfreeze`` detaches and re-attaches any drive the firmware has
     frozen, then scans again. System firmware issues SECURITY FREEZE LOCK to
