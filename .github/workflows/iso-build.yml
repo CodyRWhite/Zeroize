@@ -94,6 +94,7 @@ jobs:
         with:
           name: zeroize-live-image
           path: |
+            build/dist/*.deb
             build/dist/*.iso
             build/dist/*.img
             build/dist/*.sha256

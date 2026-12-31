@@ -76,14 +76,7 @@ jobs:
 
       - name: Build
         run: |
-          python3 build.py deb
           python3 build.py rpm
-
-      - name: Checksums
-        run: |
-          cd build/dist
-          sha256sum ./*.deb ./*.rpm > packages.sha256
-          cat packages.sha256
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -125,6 +118,13 @@ jobs:
         with:
           name: zeroize-live-image
           path: artifacts
+
+      - name: Checksum the packages
+        # The .deb is the one the image was built from and verified with.
+        run: |
+          cd artifacts
+          sha256sum -- *.deb *.rpm > packages.sha256
+          cat packages.sha256
 
       - name: Compress the USB image
         # GitHub refuses a release asset over 2 GiB:
