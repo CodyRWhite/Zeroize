@@ -29,7 +29,9 @@
       <li>NVMe Sanitize - crypto erase, block erase and overwrite</li>
       <li>NVMe Format NVM - cryptographic erase (SES=2) and user data erase (SES=1)</li>
       <li>ATA Secure Erase, standard and enhanced</li>
+      <li>ATA Sanitize - crypto scramble and block erase</li>
       <li>SCSI Sanitize - crypto and block erase</li>
+      <li>Whole-device TRIM, where the drive guarantees zeros (not a NIST SP 800-88 method)</li>
       <li>Overwrite - single pass, DoD 5220.22-M (3 and 7 pass), HMG IS5, VSITR, Gutmann</li>
     </ul>
   </description>

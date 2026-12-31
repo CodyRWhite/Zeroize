@@ -125,7 +125,8 @@ def run_secure_erase(context: JobContext) -> EraseOutcome:
     recheck = run(["hdparm", "-I", device.path], timeout=30.0, log_output=False)
     if recheck.ok and "\tfrozen" in recheck.stdout.replace("not\tfrozen", ""):
         return EraseOutcome.failure(
-            "the drive is frozen by the system firmware - power-cycle it and rescan"
+            "The drive is frozen by the system firmware. Rescan, use Try to unfreeze (or "
+            "zeroize unfreeze --device <path>), then start the erase again."
         )
 
     # Step 1 - arm the security feature set.
@@ -224,8 +225,9 @@ def run_secure_erase(context: JobContext) -> EraseOutcome:
             SECURITY_PASSWORD,
         )
         return EraseOutcome.failure(
-            f"{erase_result.failure_summary} (the drive may still be locked with the "
-            f"password '{SECURITY_PASSWORD}')",
+            f"{erase_result.failure_summary}. The drive may still be locked with the "
+            f"password '{SECURITY_PASSWORD}'. To unlock it: hdparm --user-master u "
+            f"--security-disable {SECURITY_PASSWORD} {device.path}",
             passes=[PassResult(label=label, succeeded=False, detail=erase_result.failure_summary)],
         )
 

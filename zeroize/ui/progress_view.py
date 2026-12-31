@@ -285,7 +285,7 @@ class ResultView(Gtk.Box):
         *,
         succeeded: int,
         failed: int,
-        certificate_path: str,
+        certificate_path: str | None,
         serials: list[str],
     ) -> None:
         all_good = failed == 0
@@ -298,7 +298,7 @@ class ResultView(Gtk.Box):
 
         serial_text = ", ".join(serials) if serials else "none"
         self._status.set_description(
-            f"Serial numbers in this run: {serial_text}\n\nCertificate: {certificate_path}"
+            f"Serial numbers in this run: {serial_text}\n\nCertificate: {certificate_path or 'not written'}"
         )
         has_certificate = bool(certificate_path)
         self._open_button.set_sensitive(has_certificate)

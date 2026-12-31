@@ -220,15 +220,16 @@ class DeviceRow(Gtk.ListBoxRow):
             messages.append(
                 (
                     warning_icon,
-                    "Frozen by the system firmware - Secure Erase is blocked until it is cleared",
+                    "Frozen by the system firmware. Secure Erase is blocked until the "
+                    "freeze is cleared.",
                 )
             )
         elif nvme_blocked:
             messages.append(
                 (
                     warning_icon,
-                    "The controller is refusing Sanitize - the firmware erase is "
-                    "blocked until it is unstuck",
+                    "The controller is refusing Sanitize. The firmware erase is "
+                    "blocked until you unfreeze the drive.",
                 )
             )
 

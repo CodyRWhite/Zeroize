@@ -654,7 +654,7 @@ Release:        1%{{?dist}}
 Summary:        {__app_name__} - purge-grade drive erasure with proof
 
 License:        MIT
-URL:            https://github.com/zeroize/zeroize
+URL:            https://github.com/CodyRWhite/Zeroize
 BuildArch:      noarch
 
 {chr(10).join(f"Requires:       {item}" for item in RPM_REQUIRES)}

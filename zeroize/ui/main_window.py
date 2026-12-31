@@ -186,8 +186,8 @@ class MainWindow(Adw.ApplicationWindow):
         empty.set_icon_name("drive-harddisk-symbolic")
         empty.set_title("No drives found")
         empty.set_description(
-            "Nothing erasable is attached, or the application is not running with "
-            "the privileges needed to enumerate block devices."
+            "Attach a drive and rescan. If one is already attached, start Zeroize "
+            "with administrator rights."
         )
         self._stack.add_named(empty, _PAGE_EMPTY)
 
@@ -378,8 +378,8 @@ class MainWindow(Adw.ApplicationWindow):
                     f"controller is refusing to run it.\n\n"
                     f"Suspending the machine for about three seconds clears "
                     f"that. The screen will go blank and the machine will look "
-                    f"as though it is off. It wakes itself - nothing needs "
-                    f"pressing."
+                    f"as though it is off. It wakes by itself, so there's nothing "
+                    f"to press."
                 ),
             )
             return
@@ -466,7 +466,7 @@ class MainWindow(Adw.ApplicationWindow):
         body = (
             f"{reason}\n\n"
             f"The screen will go blank and the machine will appear to be off. "
-            f"It wakes itself - nothing needs pressing.\n\n"
+            f"It wakes by itself, so there's nothing to press.\n\n"
             f"Every drive in this machine is affected, not only this one, and "
             f"no erase may be running."
         )
