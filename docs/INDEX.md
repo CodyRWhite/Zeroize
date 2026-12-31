@@ -4,6 +4,20 @@ Looking for the code behind something? Here's what each file is for. The modules
 carry docstrings covering their design and their traps, and the
 [architecture notes](OVERVIEW.md) explain why they replace per-file documents.
 
+## Guides
+
+The user guides. The wiki is built from these.
+
+| File | Purpose |
+|---|---|
+| [`getting-started.md`](getting-started.md) | Downloads, the live USB stick, installing and requirements. |
+| [`erasing-drives.md`](erasing-drives.md) | What is destroyed, what is protected, and the steps of a run. |
+| [`erase-methods.md`](erase-methods.md) | Which method is recommended, what each one is, and its limits. |
+| [`certificates.md`](certificates.md) | What the PDF says, where it's saved and how to put your name on it. |
+| [`command-line.md`](command-line.md) | Commands, test modes and every setting. |
+| [`troubleshooting.md`](troubleshooting.md) | Frozen drives, locked drives, failed runs, boot problems and diagnostics. |
+| [`wiki.json`](wiki.json) | What goes on the wiki, and in what order. |
+
 ## Core
 
 | File | Purpose |

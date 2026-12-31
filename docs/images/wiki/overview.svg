@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 190" width="480" height="190" role="img">
+  <title>One run, from drive list to certificate</title>
+  <rect width="480" height="190" rx="14" fill="#16181D"/>
+  <rect x="18" y="22" width="128" height="60" rx="10" fill="#1F232B" stroke="#7A8794" stroke-width="2"/>
+  <text x="82" y="58" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#FFFFFF">Find drives</text>
+  <path d="M154 52h14m-5-5 5 5-5 5" fill="none" stroke="#FF6B1A" stroke-width="2"/>
+  <rect x="176" y="22" width="128" height="60" rx="10" fill="#1F232B" stroke="#7A8794" stroke-width="2"/>
+  <text x="240" y="58" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#FFFFFF">Pick method</text>
+  <path d="M312 52h14m-5-5 5 5-5 5" fill="none" stroke="#FF6B1A" stroke-width="2"/>
+  <rect x="334" y="22" width="128" height="60" rx="10" fill="#1F232B" stroke="#7A8794" stroke-width="2"/>
+  <text x="398" y="58" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#FFFFFF">Confirm</text>
+  <rect x="18" y="108" width="128" height="60" rx="10" fill="#1F232B" stroke="#FF6B1A" stroke-width="2"/>
+  <text x="82" y="144" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#FFFFFF">Erase</text>
+  <path d="M154 138h14m-5-5 5 5-5 5" fill="none" stroke="#FF6B1A" stroke-width="2"/>
+  <rect x="176" y="108" width="128" height="60" rx="10" fill="#1F232B" stroke="#7A8794" stroke-width="2"/>
+  <text x="240" y="144" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#FFFFFF">Verify</text>
+  <path d="M312 138h14m-5-5 5 5-5 5" fill="none" stroke="#FF6B1A" stroke-width="2"/>
+  <rect x="334" y="108" width="128" height="60" rx="10" fill="#1F232B" stroke="#7A8794" stroke-width="2"/>
+  <text x="398" y="144" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#FFFFFF">Certificate</text>
+  <path d="M398 84v12H82v10m-5-5 5 5 5-5" fill="none" stroke="#FF6B1A" stroke-width="2"/>
+</svg>
