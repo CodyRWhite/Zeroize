@@ -27,6 +27,7 @@ from .. import __app_id__, __app_name__, __version__  # noqa: E402
 from ..branding import AMBER, CHARCOAL, ORANGE, SIGNAL, VERDANT  # noqa: E402
 from ..config import Settings  # noqa: E402
 from ..logging_setup import get_logger  # noqa: E402
+from ..process import set_simulation  # noqa: E402
 from .main_window import MainWindow  # noqa: E402
 
 _log = get_logger("App")
@@ -142,5 +143,9 @@ def run_application(settings: Settings, *, simulate: bool = False) -> int:
     """Start the interface. Returns the process exit code."""
     GLib.set_prgname("zeroize")
     GLib.set_application_name(__app_name__)
+    # Set here as well as in the command line, for anything that starts the
+    # interface directly.
+    if simulate:
+        set_simulation(True)
     application = ZeroizeApplication(settings, simulate=simulate)
     return application.run([])

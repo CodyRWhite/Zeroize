@@ -29,6 +29,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from ..erase.context import ProgressUpdate  # noqa: E402
 from ..models import Device, EraseMethod, JobState, format_duration, format_size  # noqa: E402
+from ..process import rehearsal_mode  # noqa: E402
 from . import icons  # noqa: E402
 
 
@@ -108,7 +109,7 @@ class DeviceProgressStrip(Gtk.Box):
     def _state_text(self, update: ProgressUpdate) -> str:
         """The right-hand status: percentage, pass count, elapsed and ETA."""
         if update.state is JobState.SUCCEEDED:
-            return "Erased"
+            return "Not erased" if self.device.simulated or rehearsal_mode() else "Erased"
         if update.state is JobState.FAILED:
             return "Failed"
         if update.state is JobState.CANCELLED:
@@ -284,7 +285,7 @@ class ResultView(Gtk.Box):
         *,
         succeeded: int,
         failed: int,
-        certificate_path: str,
+        certificate_path: str | None,
         serials: list[str],
     ) -> None:
         all_good = failed == 0
@@ -297,8 +298,23 @@ class ResultView(Gtk.Box):
 
         serial_text = ", ".join(serials) if serials else "none"
         self._status.set_description(
-            f"Serial numbers in this run: {serial_text}\n\nCertificate: {certificate_path}"
+            f"Serial numbers in this run: {serial_text}\n\nCertificate: {certificate_path or 'not written'}"
         )
         has_certificate = bool(certificate_path)
         self._open_button.set_sensitive(has_certificate)
         self._folder_button.set_sensitive(has_certificate)
+
+    def show_rehearsal(self, *, mode: str, serials: list[str], problems: list[str]) -> None:
+        """The outcome of a dry run or a simulation, which erased nothing."""
+        self._status.set_icon_name("dialog-information-symbolic")
+        self._status.set_title("No drive was erased")
+        serial_text = ", ".join(serials) if serials else "none"
+        description = (
+            f"This was a {mode}. The drives still hold all of their data, and no "
+            f"certificate was written.\n\nSerial numbers in this run: {serial_text}"
+        )
+        if problems:
+            description += "\n\nAn erase would have stopped here:\n" + "\n".join(problems)
+        self._status.set_description(description)
+        self._open_button.set_sensitive(False)
+        self._folder_button.set_sensitive(False)

@@ -26,6 +26,7 @@ import time
 
 from ..logging_setup import get_logger
 from ..models import JobState, format_size
+from ..process import rehearsal_mode
 from .context import JobContext
 
 _log = get_logger("Verify")
@@ -153,8 +154,10 @@ def verify_firmware_erase(context: JobContext) -> tuple[bool | None, str, float]
     if percent_requested <= 0:
         return None, "verification not requested", 0.0
 
-    if device.simulated:
-        return True, "simulated - no device read", percent_requested
+    # Nothing was erased, so there is nothing to verify: reading the drive would
+    # only find the data that is rightly still on it.
+    if device.simulated or rehearsal_mode():
+        return None, "not performed - nothing was erased", 0.0
 
     offsets = _sample_offsets(device.size_bytes, percent_requested)
     if not offsets:

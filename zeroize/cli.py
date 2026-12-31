@@ -28,7 +28,7 @@ from pathlib import Path
 from . import __app_name__, __tagline__, __version__
 from .config import load_settings
 from .logging_setup import get_logger, setup_logging
-from .process import set_dry_run
+from .process import rehearsal_mode, set_dry_run, set_simulation
 
 _log = get_logger("Cli")
 
@@ -46,12 +46,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--simulate",
         action="store_true",
-        help="use a fixed set of fictitious drives; no hardware is touched",
+        help=(
+            "use a fixed set of fictitious drives; no real drive is read or "
+            "changed, and no certificate is written"
+        ),
     )
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="enumerate real drives, but log and skip every command that would change one",
+        help=(
+            "read real drives, but log and skip everything that would change "
+            "one; nothing is erased, detached or suspended, and no certificate "
+            "is written"
+        ),
     )
     parser.add_argument("--verbose", action="store_true", help="log at debug level")
     parser.add_argument(
@@ -116,7 +123,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--certificate-dir",
         type=Path,
         default=None,
-        help="where to write the certificate; defaults to the configured directory",
+        help=(
+            "where to write the certificate; defaults to the configured directory, "
+            "else the certificate volume, else your home folder"
+        ),
     )
     erase.add_argument(
         _CONFIRMATION_FLAG,
@@ -134,7 +144,7 @@ def _require_root(action: str) -> bool:
         return True
     print(
         f"Zeroize must run as root to {action}. "
-        f"Try: sudo zeroize  (or launch it from the desktop, which uses pkexec).",
+        f"Run the same command with sudo, or start Zeroize from the applications menu.",
         file=sys.stderr,
     )
     return False
@@ -204,7 +214,13 @@ def _command_unfreeze(arguments, simulate: bool) -> int:
     """
     from .discovery import discover_devices
     from .erase.methods import availability_for
-    from .erase.unfreeze import can_attempt, needs_suspend, suspend_warning, unfreeze
+    from .erase.unfreeze import (
+        can_attempt,
+        needs_suspend,
+        rehearsal_notice,
+        suspend_warning,
+        unfreeze,
+    )
 
     devices = {device.path: device for device in discover_devices(simulate=simulate)}
     device = devices.get(arguments.device)
@@ -218,6 +234,11 @@ def _command_unfreeze(arguments, simulate: bool) -> int:
     problem = can_attempt(device)
     if problem:
         print(f"{arguments.device}: {problem}")
+        return 0
+
+    notice = rehearsal_notice(device)
+    if notice:
+        print(f"{arguments.device}: {notice}")
         return 0
 
     allow_suspend = bool(getattr(arguments, "suspend", False))
@@ -341,6 +362,9 @@ def _command_erase(arguments, settings, simulate: bool) -> int:
             f"{format_size(device.size_bytes)}) with {method.certificate_name}"
         )
 
+    if rehearsal_mode():
+        print(f"This is a {rehearsal_mode()}: nothing will be erased.")
+
     def report(update) -> None:
         percent = f"{update.percent:.0f}%" if update.percent is not None else "  --"
         print(f"  [{update.device_path}] {percent}  {update.message}")
@@ -357,6 +381,10 @@ def _command_erase(arguments, settings, simulate: bool) -> int:
         print(f"{result.device.path}: {status} ({result.device.serial or 'no serial'})")
         for message in result.error_messages:
             print(f"    {message}", file=sys.stderr)
+
+    if summary.rehearsal:
+        print(f"\nThis was a {summary.rehearsal}: no drive was erased. No certificate was written.")
+        return 0 if summary.all_succeeded else 1
 
     try:
         pdf_path, _json_path = issue_certificate(
@@ -381,6 +409,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if arguments.dry_run:
         set_dry_run(True)
+    if arguments.simulate:
+        set_simulation(True)
 
     settings = load_settings()
 

@@ -12,6 +12,11 @@ brings it back; on a good many controllers the re-attach performs a COMRESET
 that clears the freeze. It is quick, it disturbs nothing else, and it is what
 worked on the HP hardware this was developed against.
 
+**Neither stage runs in a dry run or a simulation.** Both reach the hardware
+without an erase command in sight, and an invented ``/dev/sda`` has the name of
+a real one. Every entry point asks :func:`rehearsal_notice` first, and
+:func:`zeroize.process.write_sysfs` refuses underneath them.
+
 **Suspend-to-RAM is the second stage, and only on request.** A true S3 cycle
 removes power from the drive and clears the freeze where a bus reset will not.
 It is never automatic, because S3 also cuts power to the USB controller: on
@@ -44,7 +49,7 @@ from pathlib import Path
 
 from ..logging_setup import get_logger
 from ..models import Device
-from ..process import run
+from ..process import rehearsal_mode, run, write_sysfs
 
 _log = get_logger("Unfreeze")
 
@@ -69,6 +74,14 @@ def can_attempt(device: Device) -> str:
     if device.ata is None or not device.ata.frozen:
         return "the drive is not frozen"
     return ""
+
+
+def rehearsal_notice(device: Device | None = None) -> str:
+    """Why nothing will be touched, or an empty string when this is real."""
+    mode = rehearsal_mode() or ("simulation" if device is not None and device.simulated else "")
+    if not mode:
+        return ""
+    return f"This is a {mode}: nothing was detached, and this machine was not suspended."
 
 
 def needs_suspend(device: Device) -> bool:
@@ -110,13 +123,17 @@ def detach_and_rescan(device: Device) -> tuple[bool, str]:
     that the freeze cleared - the caller re-scans and checks, because the
     device may come back under a different name.
     """
+    notice = rehearsal_notice(device)
+    if notice:
+        return False, notice
+
     delete_path = Path(f"/sys/block/{device.name}/device/delete")
     if not delete_path.exists():
         return False, f"{delete_path} does not exist; this is not a SCSI/SATA device"
 
     _log.warning("Detaching %s to clear the ATA security freeze", device.path)
     try:
-        delete_path.write_text("1\n", encoding="ascii")
+        write_sysfs(delete_path, "1\n")
     except OSError as error:
         return False, f"could not detach {device.path}: {error}"
 
@@ -131,7 +148,7 @@ def detach_and_rescan(device: Device) -> tuple[bool, str]:
 
     for host in hosts:
         try:
-            Path(host).write_text("- - -\n", encoding="ascii")
+            write_sysfs(Path(host), "- - -\n")
         except OSError as error:
             _log.info("Rescan of %s failed: %s", host, error)
 
@@ -157,6 +174,10 @@ def suspend_to_ram() -> tuple[bool, str]:
     interruption for nothing. That is the usual reason this trick gets reported
     as not working.
     """
+    notice = rehearsal_notice()
+    if notice:
+        return False, notice
+
     mem_sleep = Path("/sys/power/mem_sleep")
     if mem_sleep.exists():
         try:
@@ -173,7 +194,7 @@ def suspend_to_ram() -> tuple[bool, str]:
         if "[deep]" not in available:
             _log.info("Switching mem_sleep from %s to deep", available.strip())
             try:
-                mem_sleep.write_text("deep\n", encoding="ascii")
+                write_sysfs(mem_sleep, "deep\n")
             except OSError as error:
                 return False, f"could not select deep sleep: {error}"
 
@@ -223,6 +244,10 @@ def unfreeze(device: Device, *, allow_suspend: bool = False) -> tuple[bool, str]
     problem = can_attempt(device)
     if problem:
         return False, problem
+
+    notice = rehearsal_notice(device)
+    if notice:
+        return False, notice
 
     # NVMe: the suspend is the only thing that works, so there is no bus-reset
     # stage to try first. Without this the caller would detach and rescan, see
@@ -317,7 +342,13 @@ def clear_freezes(devices: list[Device]) -> list[str]:
     All the deletes happen before the single rescan. Detaching four drives and
     rescanning four times would disturb the bus four times for no benefit.
     """
-    candidates = [device for device in devices if not can_attempt(device)]
+    if rehearsal_notice():
+        _log.info("Automatic unfreeze skipped in a %s", rehearsal_mode())
+        return []
+
+    candidates = [
+        device for device in devices if not device.simulated and not can_attempt(device)
+    ]
     if not candidates:
         return []
 
@@ -330,7 +361,7 @@ def clear_freezes(devices: list[Device]) -> list[str]:
             "Detaching %s at startup to clear its ATA security freeze", device.path
         )
         try:
-            delete_path.write_text("1\n", encoding="ascii")
+            write_sysfs(delete_path, "1\n")
             detached.append(device.path)
         except OSError as error:
             _log.info("Could not detach %s: %s", device.path, error)
@@ -343,7 +374,7 @@ def clear_freezes(devices: list[Device]) -> list[str]:
     hosts = sorted(glob.glob("/sys/class/scsi_host/host*/scan"))
     for host in hosts:
         try:
-            Path(host).write_text("- - -\n", encoding="ascii")
+            write_sysfs(Path(host), "- - -\n")
         except OSError as error:
             _log.info("Rescan of %s failed: %s", host, error)
 

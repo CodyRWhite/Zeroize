@@ -38,7 +38,7 @@ from ..erase.engine import EraseRun  # noqa: E402
 from ..logging_setup import get_logger  # noqa: E402
 from ..models import Device, EraseMethod, RunSummary, format_size  # noqa: E402
 from ..paths import invoking_user_name, invoking_user_uid  # noqa: E402
-from ..process import is_dry_run  # noqa: E402
+from ..process import is_dry_run, rehearsal_mode  # noqa: E402
 from .device_row import DeviceRow  # noqa: E402
 from .dialogs import (  # noqa: E402
     ConfirmEraseDialog,
@@ -137,11 +137,11 @@ class MainWindow(Adw.ApplicationWindow):
         messages: list[str] = []
         if self._simulate:
             messages.append(
-                "SIMULATION MODE - the drives listed are fictitious and no hardware will be touched."
+                "SIMULATION MODE - the drives listed are fictitious. No real drive is read or changed."
             )
         if is_dry_run():
             messages.append(
-                "DRY RUN - drives are real, but every command that would change one is logged and skipped."
+                "DRY RUN - drives are real, but everything that would change one is logged and skipped."
             )
 
         if not messages:
@@ -186,8 +186,8 @@ class MainWindow(Adw.ApplicationWindow):
         empty.set_icon_name("drive-harddisk-symbolic")
         empty.set_title("No drives found")
         empty.set_description(
-            "Nothing erasable is attached, or the application is not running with "
-            "the privileges needed to enumerate block devices."
+            "Attach a drive and rescan. If one is already attached, start Zeroize "
+            "with administrator rights."
         )
         self._stack.add_named(empty, _PAGE_EMPTY)
 
@@ -228,6 +228,7 @@ class MainWindow(Adw.ApplicationWindow):
         auto_unfreeze = (
             self._first_scan
             and not self._simulate
+            and not rehearsal_mode()
             and self._settings.safety.auto_unfreeze_on_scan
         )
         self._first_scan = False
@@ -350,11 +351,16 @@ class MainWindow(Adw.ApplicationWindow):
         Runs on a worker thread: the detach-and-rescan takes a few seconds, and
         blocking the main loop for that long makes the window look crashed.
         """
-        from ..erase.unfreeze import can_attempt
+        from ..erase.unfreeze import can_attempt, rehearsal_notice
 
         problem = can_attempt(device)
         if problem:
             show_message(self, "Cannot unfreeze this drive", problem, error=True)
+            return
+
+        notice = rehearsal_notice(device)
+        if notice:
+            show_message(self, "Nothing was unfrozen", notice)
             return
 
         _log.info("Operator requested an unfreeze of %s", device.path)
@@ -372,8 +378,8 @@ class MainWindow(Adw.ApplicationWindow):
                     f"controller is refusing to run it.\n\n"
                     f"Suspending the machine for about three seconds clears "
                     f"that. The screen will go blank and the machine will look "
-                    f"as though it is off. It wakes itself - nothing needs "
-                    f"pressing."
+                    f"as though it is off. It wakes by itself, so there's nothing "
+                    f"to press."
                 ),
             )
             return
@@ -460,7 +466,7 @@ class MainWindow(Adw.ApplicationWindow):
         body = (
             f"{reason}\n\n"
             f"The screen will go blank and the machine will appear to be off. "
-            f"It wakes itself - nothing needs pressing.\n\n"
+            f"It wakes by itself, so there's nothing to press.\n\n"
             f"Every drive in this machine is affected, not only this one, and "
             f"no erase may be running."
         )
@@ -601,6 +607,22 @@ class MainWindow(Adw.ApplicationWindow):
 
         if summary is None:
             self._progress_view.finish("The run produced no result")
+            self._set_controls_busy(False)
+            return GLib.SOURCE_REMOVE
+
+        if summary.rehearsal:
+            self._certificate_path = None
+            self._progress_view.finish(f"The {summary.rehearsal} finished - no drive was erased")
+            self._result_view.show_rehearsal(
+                mode=summary.rehearsal,
+                serials=summary.serials,
+                problems=[
+                    f"{result.device.path}: {message}"
+                    for result in summary.results
+                    for message in result.error_messages
+                ],
+            )
+            self._show_page(_PAGE_RESULT)
             self._set_controls_busy(False)
             return GLib.SOURCE_REMOVE
 

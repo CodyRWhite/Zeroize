@@ -11,18 +11,47 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # A rehearsal: run it from a branch and everything happens except publishing.
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+# One run per tag, and never cut off halfway through publishing.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
+  on-main:
+    name: Tag is on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse a tag that main does not contain
+        if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
   packages:
     name: Build packages
+    needs: [on-main, checks]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
 
@@ -38,6 +67,10 @@ jobs:
         # another, and nothing downstream can tell which is right.
         run: |
           source_version=$(python3 -c "import zeroize; print(zeroize.__version__)")
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "rehearsal of $source_version: no tag to compare"
+            exit 0
+          fi
           tag_version="${GITHUB_REF_NAME#v}"
           echo "source: $source_version"
           echo "tag:    $tag_version"
@@ -48,23 +81,18 @@ jobs:
 
       - name: Build
         run: |
-          python3 build.py deb
           python3 build.py rpm
 
-      - name: Checksums
-        run: |
-          cd build/dist
-          sha256sum ./*.deb ./*.rpm > packages.sha256
-          cat packages.sha256
-
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-packages
           path: build/dist/*
+          overwrite: true
           if-no-files-found: error
 
   image:
     name: Live image
+    needs: [on-main, checks]
     # The same build the Live ISO workflow runs by hand. Calling it here means
     # the release has the image before it publishes, rather than hoping.
     uses: ./.github/workflows/iso-build.yml
@@ -72,25 +100,39 @@ jobs:
   publish:
     name: Publish the release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Both, and publishing does not start until each has succeeded. If the
     # image fails, no release is published at all - which is the right outcome:
     # the .img is the artefact most people actually want, and a release missing
     # it is worse than one that arrives late.
     needs: [packages, image]
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Collect the packages
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-packages
           path: artifacts
 
       - name: Collect the live image
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: zeroize-live-image
           path: artifacts
+
+      - name: Checksum the packages
+        # The .deb is the one the image was built from and verified with.
+        run: |
+          cd artifacts
+          sha256sum -- *.deb *.rpm > packages.sha256
+          cat packages.sha256
 
       - name: Compress the USB image
         # GitHub refuses a release asset over 2 GiB:
@@ -205,12 +247,39 @@ jobs:
         shell: bash
 
 
+      - name: Refuse to overwrite a published release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
+            --json tagName,isDraft \
+            --jq ".[] | select(.tagName == \"$GITHUB_REF_NAME\") | .isDraft")
+          if [[ "$state" == *false* ]]; then
+            echo "::error::$GITHUB_REF_NAME is already published"
+            exit 1
+          fi
+
+      - name: Attest where the files were built
+        # A signed record tying each file to this repository, workflow and
+        # commit. Checked with: gh attestation verify <file> --repo <owner/name>
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/*.deb
+            artifacts/*.rpm
+            artifacts/*.iso
+            artifacts/*.img.xz
+
       - name: Publish
-        uses: softprops/action-gh-release@v2
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           draft: true
           generate_release_notes: true
           files: artifacts/*
+          fail_on_unmatched_files: true
           body: |
             ## Zeroize Drive Wiper ${{ github.ref_name }}
 
@@ -230,6 +299,12 @@ jobs:
             the raw image is 2.2 GB, about half of it an empty partition.
 
             ### Verify it
+
+            That a file was built by this repository's release workflow:
+
+            ```sh
+            gh attestation verify <file> --repo ${{ github.repository }}
+            ```
 
             The file as downloaded:
 

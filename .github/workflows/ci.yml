@@ -1,21 +1,19 @@
 name: CI
 
-# Every push and pull request. Deliberately does NOT build the live ISO: that
-# takes fifteen minutes and needs root, a loop device and ten gigabytes of
-# scratch, none of which should stand between a contributor and a green tick on
-# a one-line change. The ISO has its own workflow.
+# Every pull request, and every push to main. Deliberately does NOT build the
+# live ISO: that takes fifteen minutes and needs root, a loop device and ten
+# gigabytes of scratch, none of which should stand between a contributor and a
+# green tick on a one-line change. The ISO has its own workflow.
 on:
   push:
     branches: [main]
-    # Documentation, licensing and repository furniture cannot change what the
-    # software does, and a twelve-minute matrix build to prove a typo fix is
-    # still a typo fix is a waste of everyone's attention - including the
-    # reviewer who learns to ignore a red tick.
+    # A push to main that only touches documentation, licensing or repository
+    # furniture cannot change what the software does, so it is not run again.
     #
     # .gitattributes is deliberately NOT here. It decides whether shell scripts
-    # check out with CRLF, which the "Refuse carriage returns" job exists to
-    # catch, so a change to it is exactly when that job should run.
-    paths-ignore: &docs
+    # check out with CRLF, which the "Refuse carriage returns" step exists to
+    # catch, so a change to it is exactly when that step should run.
+    paths-ignore:
       - "**/*.md"
       - "docs/**"
       - "LICENSE"
@@ -28,9 +26,13 @@ on:
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/PULL_REQUEST_TEMPLATE*"
       - ".github/CODEOWNERS"
+  # No path filter here. A workflow that a filter leaves out reports nothing at
+  # all, so a required check would wait for ever on a documentation-only pull
+  # request. The whole run takes about a minute, so every pull request gets it.
   pull_request:
-    paths-ignore: *docs
   workflow_dispatch:
+  # Release runs the same checks on the tagged commit.
+  workflow_call:
 
 permissions:
   contents: read
@@ -43,16 +45,19 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
-          cache: pip
 
       - name: Install ruff
-        run: pip install --disable-pip-version-check "ruff>=0.5"
+        # The version comes from requirements-dev.txt, so it is written down once.
+        run: pip install --disable-pip-version-check "$(grep '^ruff==' requirements-dev.txt)"
 
       - name: Lint
         run: ruff check --output-format=github .
@@ -60,6 +65,7 @@ jobs:
   test:
     name: Test (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -67,15 +73,16 @@ jobs:
         # are here to catch a deprecation before a distribution upgrade does.
         python: ["3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-          cache: pip
 
       - name: Install dependencies
-        run: pip install --disable-pip-version-check -r requirements-dev.txt
+        run: pip install --disable-pip-version-check -r requirements-test.txt
 
       - name: Run tests
         # PyGObject is absent on the runner, and that is the point: the
@@ -86,8 +93,11 @@ jobs:
   scripts:
     name: Shell scripts
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Check syntax
         # A syntax error in build-iso.sh otherwise costs a fifteen-minute
@@ -145,15 +155,19 @@ jobs:
   package:
     name: Build ${{ matrix.target }}
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    timeout-minutes: 10
+    # Deliberately does not wait for lint and test: CI passed needs all of them,
+    # and waiting added their run time to every pull request.
     strategy:
       fail-fast: false
       matrix:
         target: [deb, rpm]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
 
@@ -167,7 +181,7 @@ jobs:
         run: python3 build.py ${{ matrix.target }}
 
       - name: Upload
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: zeroize-${{ matrix.target }}
           path: |
@@ -175,3 +189,22 @@ jobs:
             build/dist/*.rpm
           if-no-files-found: error
           retention-days: 14
+
+  # The one check to require in branch protection. It reports on every run, and
+  # fails unless every job it needs succeeded. A skipped job counts as passed for
+  # a required check, which is why this one always runs and reads the results
+  # itself. A new job has to be added to `needs`.
+  passed:
+    name: CI passed
+    if: ${{ always() }}
+    needs: [lint, test, scripts, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require every job to have succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' >/dev/null

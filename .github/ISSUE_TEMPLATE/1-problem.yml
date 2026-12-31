@@ -1,0 +1,60 @@
+name: Problem
+description: Something doesn't work, or works differently than the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! Two things first:
+
+        - **Leave out serial numbers**, host names and customer names, also in pictures. Certificates, logs and diagnostics exports are full of them.
+        - **Report security problems in private.** [The security page](https://github.com/CodyRWhite/Zeroize/blob/main/SECURITY.md) says what counts, for example a wrong drive or a wrong result.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version or commit, as shown by `zeroize --version`.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: started
+    attributes:
+      label: How did you start it
+      options:
+        - Live USB
+        - Installed from the .deb
+        - Installed from the .rpm
+        - From the source
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Linux version
+      description: The distribution and its version. For the live USB, write "live USB".
+      placeholder: Debian 12
+    validations:
+      required: true
+  - type: input
+    id: drive
+    attributes:
+      label: Drive type and connection
+      description: The kind of drive, its model, and how it's connected. No serial number. If no drive is involved, write "none".
+      placeholder: SATA SSD, Samsung 870 EVO, in a USB adapter
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do
+      description: The command, or the steps in the window, and the erase method if you chose one. Please don't repeat an erase just for this report.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened
+      description: What do you see, and what did you expect? For a message, copy its text without the serial number.
+    validations:
+      required: true
