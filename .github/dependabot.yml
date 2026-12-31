@@ -10,11 +10,9 @@ updates:
   # ---------------------------------------------------------------------------
   # GitHub Actions
   # ---------------------------------------------------------------------------
-  # The higher-value of the two. Actions are pinned to a major tag, which keeps
-  # moving underneath the repository until it stops - the runner is already
-  # warning that actions/checkout@v4 and setup-python@v5 are being forced onto
-  # Node 24 because Node 20 is deprecated. That is the kind of change that
-  # breaks a build on a Tuesday for reasons unrelated to anything anyone did.
+  # The higher-value of the two. An action tag can be moved to other code, so
+  # actions are pinned to a full commit SHA with the version in a comment.
+  # Dependabot updates both, which is what keeps a pin from going stale.
   - package-ecosystem: github-actions
     directory: /
     schedule:
