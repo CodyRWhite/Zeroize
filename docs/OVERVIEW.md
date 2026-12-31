@@ -1,7 +1,7 @@
 # Zeroize Architecture
 
 Curious how the pieces fit, and why they're arranged this way? This is the page.
-For what the tool does and how to use it, see the [README](../README.md).
+For what the tool does and how to use it, see the [README](../README.md) and the [user guides](INDEX.md#guides).
 
 ## The Shape of a Run
 
@@ -27,6 +27,25 @@ Each stage hands the next a finished object and stops caring:
    `RunSummary`.
 5. **The certificate** renders a `RunSummary`. It never touches hardware, so a
    certificate can be re-issued from a saved run with the drive long gone.
+
+## Layout
+
+```text
+zeroize/
+  branding.py          the palette and the mark, as vector geometry
+  config.py            layered configuration, including the organisation block
+  models.py            the data model shared by every layer
+  process.py           the single choke point for external commands
+  diagnostics.py       one-shot collection of logs, drive state and system info
+  discovery/           lsblk, nvme-cli, hdparm, DMI - and the protection flag
+  erase/               the method catalogue, the gating rules, the engine
+  certificate/         the PDF and its JSON sidecar
+  ui/                  GTK 4 / libadwaita
+packaging/
+  iso/                 live-build wrapper, GRUB theme, Plymouth theme, hooks
+  share/               .desktop, polkit policy, AppStream metainfo, launcher
+build.py               the single build entrypoint
+```
 
 ## Layering
 
