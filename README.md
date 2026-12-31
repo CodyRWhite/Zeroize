@@ -129,11 +129,10 @@ Zeroize says so and lets you decide.
 sudo apt install ./zeroize_1.1.0_all.deb
 ```
 
-### Fedora / RHEL / openSUSE
+### Fedora
 
 ```sh
-sudo dnf install ./zeroize-1.1.0-1.noarch.rpm     # Fedora, RHEL
-sudo zypper install ./zeroize-1.1.0-1.noarch.rpm  # openSUSE
+sudo dnf install ./zeroize-1.1.0-1.noarch.rpm
 ```
 
 Dependencies come from your distribution's archive and nothing is vendored.
@@ -526,7 +525,7 @@ hdparm --user-master u --security-disable Zeroize /dev/sdX
 
 ## Requirements
 
-- Linux, x86-64. Debian 12+, Ubuntu 22.04+, Fedora 38+, RHEL 9+, openSUSE Leap 15.5+.
+- Linux, x86-64. Debian 12+, Ubuntu 24.04+, Fedora 40+. On anything else, use the live USB.
 - Python 3.11 or newer.
 - GTK 4.8+, libadwaita 1.2+ and PyGObject for the interface. The CLI needs none of them.
 - `nvme-cli`, `hdparm`, `sg3_utils`, `util-linux` (`lsblk`, `blkid`, `partx`,
