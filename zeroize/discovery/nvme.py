@@ -360,6 +360,9 @@ def probe_sanitize_reachable(controller_path: str) -> bool | None:
         log_output=False,
     )
 
+    if result.skipped:
+        return None
+
     haystack = f"{result.stdout} {result.stderr}".casefold().replace("_", " ")
     if "access denied" in haystack:
         _log.warning(

@@ -13,7 +13,7 @@ documentation in [OVERVIEW.md](OVERVIEW.md).
 | [`zeroize/models.py`](../zeroize/models.py) | The data model shared by every layer: `Device`, `EraseMethod`, `EraseResult`, `RunSummary`, and the size/duration formatters. |
 | [`zeroize/config.py`](../zeroize/config.py) | Layered configuration and the organisation block printed on certificates. |
 | [`zeroize/paths.py`](../zeroize/paths.py) | Where logs, certificates and configuration live. Resolves the *invoking* user under `pkexec`, so certificates do not land in root's home. |
-| [`zeroize/process.py`](../zeroize/process.py) | The only module that runs an external command. Audit trail, dry-run switch, heartbeat runner. |
+| [`zeroize/process.py`](../zeroize/process.py) | The only module that runs an external command. Audit trail, dry-run and simulation guards, heartbeat runner. |
 | [`zeroize/logging_setup.py`](../zeroize/logging_setup.py) | CMTrace-format logging, one timestamped file per run. |
 | [`zeroize/cli.py`](../zeroize/cli.py) | Argument parsing, privilege check, and the `list` / `config` / `erase` subcommands. |
 | [`zeroize/__main__.py`](../zeroize/__main__.py) | `python -m zeroize`. |
@@ -79,5 +79,6 @@ documentation in [OVERVIEW.md](OVERVIEW.md).
 | [`tests/test_nvme.py`](../tests/test_nvme.py) | Format scope across namespaces, and sanitize completion semantics. |
 | [`tests/test_certificate.py`](../tests/test_certificate.py) | Naming, the multi-serial rule, and rendering every shape of run. |
 | [`tests/test_safety.py`](../tests/test_safety.py) | The protection interlock, signature detection, sampling, configuration. |
+| [`tests/test_safe_modes.py`](../tests/test_safe_modes.py) | `--dry-run` and `--simulate` change nothing: every command, `/sys` write and device open. |
 | [`tools/make_sample_certificate.py`](../tools/make_sample_certificate.py) | Renders a sample certificate for layout review. |
 | [`tools/Verify-UsbMedium.ps1`](../tools/Verify-UsbMedium.ps1) | Reads a written USB stick back and proves it matches the ISO byte for byte. |

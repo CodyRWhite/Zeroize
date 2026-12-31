@@ -397,10 +397,12 @@ certificates.
 .SH OPTIONS
 .TP
 .B \\-\\-simulate
-Use a fixed set of fictitious drives. No hardware is touched.
+Use a fixed set of fictitious drives. No real drive is read or changed, and no
+certificate is written.
 .TP
 .B \\-\\-dry\\-run
-Enumerate real drives, but log and skip every command that would change one.
+Read real drives, but log and skip everything that would change one. Nothing is
+erased, detached or suspended, and no certificate is written.
 .TP
 .B \\-\\-verbose
 Log at debug level.

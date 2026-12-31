@@ -7,9 +7,11 @@ that matter for a tool that destroys data:
 * **An audit trail.** The full argument vector is logged *before* the command
   runs, and the exit status and stderr are logged after. A disputed erase can
   be reconstructed from the log without trusting the certificate.
-* **A single dry-run switch.** :func:`set_dry_run` makes every mutating command
-  a no-op that still logs what it would have done, which is how the simulated
-  device backend and the test suite exercise the real code paths.
+* **One place that holds things back.** Under :func:`set_dry_run` only commands
+  on a list of known reads are started; under :func:`set_simulation` only those
+  that never open a drive. Everything else is logged and skipped. What touches
+  hardware without a command - a write below ``/sys``, a device opened for
+  writing - goes through :func:`write_sysfs` or :func:`refuse_in_rehearsal`.
 * **Consistent failure handling.** Callers get a :class:`CommandResult` and
   decide; only :func:`run_checked` raises. Discovery code in particular must
   tolerate a missing or unhappy tool rather than aborting the whole scan.
@@ -20,48 +22,85 @@ path or serial number containing shell metacharacters cannot be re-interpreted.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from .logging_setup import get_logger
 
 _log = get_logger("Process")
 
 _dry_run = False
+_simulation = False
 
-#: Commands that only read state. These still run under ``--dry-run``, because
-#: a dry run that cannot enumerate drives is useless for rehearsing a job.
-_READ_ONLY_COMMANDS = frozenset(
-    {
-        "lsblk",
-        "blkid",
-        "dmidecode",
-        "smartctl",
-        "sg_inq",
-        "sg_readcap",
-        "findmnt",
-        "udevadm",
-        "lscpu",
-        "uname",
-    }
+#: One device node, or one word such as a unit name or a DMI keyword. Neither
+#: can start with a dash, so an option can never pass as an argument.
+_NODE = r"/dev/[\w./:+-]+"
+_WORD = r"\w[\w.@:-]*"
+
+#: What may still run under ``--dry-run``, as the exact forms the code uses.
+#: One regular expression per argument, and the whole command has to match.
+#:
+#: This is a list of what is allowed, never of what is forbidden. It used to
+#: name hdparm's dangerous options, missed ``--sanitize-block-erase``, and a dry
+#: run destroyed the drive. A form that is missing here costs a line in a log;
+#: a form missing from a list of forbidden ones costs somebody's data.
+#:
+#: These describe the machine and never open a drive, so a simulation may use
+#: them too - the certificate volume is found with ``lsblk``.
+_MACHINE_QUERIES: tuple[tuple[str, ...], ...] = (
+    ("lsblk", "--json", "--bytes", "--paths"),
+    ("lsblk", "--json", "--bytes", "--paths", "--output-all"),
+    ("lsblk", "--json", "--bytes", "--paths", "--output", r"[A-Z0-9,:-]+"),
+    ("lsblk", "--json", "--paths", "--output", r"[A-Z0-9,:-]+"),
+    ("lsblk", "-O"),
+    ("lsblk", "-o", r"[A-Z0-9,:-]+"),
+    ("findmnt", "-A"),
+    ("dmidecode", "-s", _WORD),
+    ("uname", "-a"),
+    ("free", "-h"),
+    ("lsusb",),
+    ("lspci", "-nn"),
+    ("dmesg", "--ctime"),
+    ("cat", "/proc/partitions"),
+    ("cat", "/proc/cmdline"),
+    ("systemctl", "--failed", "--no-pager"),
+    ("journalctl", "-b", "--no-pager"),
+    ("journalctl", "-u", _WORD, "--no-pager"),
+    ("udevadm", "settle"),
 )
 
-#: Sub-commands of ``nvme`` / ``hdparm`` that only read state.
-_READ_ONLY_SUBCOMMANDS = frozenset(
-    {
-        "list",
-        "id-ctrl",
-        "id-ns",
-        "list-ns",
-        "sanitize-log",
-        "smart-log",
-        "show-regs",
-        "list-subsys",
-    }
+#: These ask a drive about itself. Fine in a dry run, which is about real
+#: drives; held back in a simulation, where the path belongs to an invented
+#: drive and may be the name of a real one.
+_DRIVE_QUERIES: tuple[tuple[str, ...], ...] = (
+    ("blkid",),
+    ("hdparm", "-I", _NODE),
+    ("hdparm", "--sanitize-status", _NODE),
+    ("smartctl", "-a", _NODE),
+    ("nvme", "list", "-o", "json"),
+    ("nvme", "list", "--output-format=json"),
+    ("nvme", "id-ctrl|id-ns|list-ns|smart-log|sanitize-log", _NODE),
+    ("nvme", "id-ctrl|id-ns|list-ns|smart-log|sanitize-log", _NODE, "-o", "json"),
+    ("nvme", "id-ctrl|id-ns|list-ns|smart-log|sanitize-log", _NODE, "--output-format=json"),
+    ("nvme", "sanitize-log", _NODE, "--rae", "-o", "json"),
+    ("nvme", "sanitize-log", _NODE, "--rae", "--output-format=json"),
+    ("nvme", "sanitize-log", _NODE, "-H"),
+    ("nvme", "sanitize-log", _NODE, "-H", "--rae"),
 )
+
+
+class HardwareChangeRefused(RuntimeError):
+    """A dry run or a simulation reached code that would change hardware.
+
+    Deliberately not an :class:`OSError`: callers tolerate those as a drive
+    being awkward, and this is a mistake in the caller that must not be
+    mistaken for one.
+    """
 
 
 class CommandError(RuntimeError):
@@ -83,7 +122,8 @@ class CommandResult:
     duration_seconds: float
     timed_out: bool = False
     not_found: bool = False
-    #: True when ``--dry-run`` suppressed a mutating command.
+    #: True when a dry run or a simulation held the command back. ``ok`` is true
+    #: as well, so a caller that reads the output as an answer checks this first.
     skipped: bool = False
 
     @property
@@ -110,8 +150,8 @@ class CommandResult:
 def set_dry_run(enabled: bool) -> None:
     """Turn the global dry-run guard on or off.
 
-    Under dry run, read-only commands still execute so the UI shows real
-    hardware, while anything that would change a drive is logged and skipped.
+    Under dry run, commands known to be read-only still execute so the UI shows
+    real hardware. Everything else is logged and skipped.
     """
     global _dry_run
     _dry_run = enabled
@@ -122,23 +162,76 @@ def is_dry_run() -> bool:
     return _dry_run
 
 
+def set_simulation(enabled: bool) -> None:
+    """Turn the global simulation guard on or off.
+
+    The invented drives are called ``/dev/sda`` and ``/dev/nvme0n1``, and so are
+    real ones. Under simulation nothing that opens a drive is started at all,
+    not even to read from it.
+    """
+    global _simulation
+    _simulation = enabled
+    _log.info("Simulation mode %s", "enabled" if enabled else "disabled")
+
+
+def is_simulation() -> bool:
+    return _simulation
+
+
+def rehearsal_mode() -> str:
+    """``"simulation"``, ``"dry run"``, or an empty string when this is real."""
+    if _simulation:
+        return "simulation"
+    return "dry run" if _dry_run else ""
+
+
+def refuse_in_rehearsal(action: str) -> None:
+    """Raise :class:`HardwareChangeRefused` in a dry run or a simulation.
+
+    Call this directly beside whatever touches the hardware, not in the code
+    that leads there, so that no caller can forget it.
+    """
+    mode = rehearsal_mode()
+    if mode:
+        _log.error("Refused in a %s: %s", mode, action)
+        raise HardwareChangeRefused(f"refused in a {mode}: {action}")
+
+
+def write_sysfs(path: Path, text: str) -> None:
+    """Write *text* to a kernel control file. The only way this code does so.
+
+    A write below ``/sys`` detaches drives and changes how the machine sleeps,
+    without any command that :func:`run` could hold back.
+    """
+    refuse_in_rehearsal(f"write {text.strip()!r} to {path}")
+    _log.info("Writing %r to %s", text.strip(), path)
+    path.write_text(text, encoding="ascii")
+
+
 def tool_available(name: str) -> bool:
     """True when *name* is on ``PATH``."""
     return shutil.which(name) is not None
 
 
-def _is_read_only(argv: list[str]) -> bool:
-    """Classify a command so dry run knows whether to suppress it."""
-    program = argv[0].rsplit("/", 1)[-1]
-    if program in _READ_ONLY_COMMANDS:
+def _matches(argv: list[str], forms: tuple[tuple[str, ...], ...]) -> bool:
+    """True when *argv* is, argument for argument, one of *forms*."""
+    return any(
+        len(form) == len(argv)
+        and all(re.fullmatch(part, argument) for part, argument in zip(form, argv, strict=True))
+        for form in forms
+    )
+
+
+def _is_held_back(argv: list[str]) -> bool:
+    """True when the current mode must not start *argv*.
+
+    Anything unknown is held back.
+    """
+    if _matches(argv, _MACHINE_QUERIES):
+        return False
+    if _simulation:
         return True
-    if program in ("nvme", "hdparm") and len(argv) > 1:
-        # hdparm's read-only invocation is `hdparm -I <dev>`; anything with a
-        # --security-* or --trim flag mutates.
-        if program == "hdparm":
-            return all(not arg.startswith("--security") and arg != "--trim-sector-ranges" for arg in argv[1:])
-        return argv[1] in _READ_ONLY_SUBCOMMANDS
-    return False
+    return _dry_run and not _matches(argv, _DRIVE_QUERIES)
 
 
 def run(
@@ -155,8 +248,8 @@ def run(
     a timeout are likewise reported in the result rather than thrown, so
     discovery can degrade gracefully when an optional tool is absent.
     """
-    if _dry_run and not _is_read_only(argv):
-        _log.warning("DRY RUN - would execute: %s", " ".join(argv))
+    if _is_held_back(argv):
+        _log.warning("%s - not executed: %s", rehearsal_mode().upper(), " ".join(argv))
         return CommandResult(
             argv=list(argv),
             returncode=0,
