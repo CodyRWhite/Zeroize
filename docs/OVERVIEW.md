@@ -56,9 +56,11 @@ through it, which buys three things scattered `subprocess.run` calls wouldn't:
 
 Nothing is inferred from a drive's name, vendor or transport. NVMe drives are
 judged by `OACS`, `FNA` and `SANICAP`, ATA drives by the `hdparm -I` security
-block. A method a drive didn't claim to support is never offered. Unsupported
-methods are shown with their reason rather than hidden, because an operator who
-can't see why an option vanished will assume the tool is broken.
+block.
+
+A method a drive didn't claim to support is never offered. Unsupported methods
+are shown with their reason rather than hidden, because an operator who can't
+see why an option vanished will assume the tool is broken.
 
 ### The Safety Interlock Is Based on What Is Mounted
 
@@ -78,18 +80,20 @@ and being wrong can't be undone.
 `dd` would work, but it reports progress only when it finishes, can't be
 cancelled promptly, and gives no way to verify against what was actually
 written. The internal writer records a SHA-256 of each block that will later be
-sampled *as it writes it*. Verification then compares against what was sent to
-the platter rather than the pattern that was meant to be sent, which is the
-difference between catching a drive that ignored the write and missing it.
+sampled *as it writes it*.
+
+Verification then compares against what was sent to the platter, not the pattern that was meant to be sent. That's the difference
+between catching a drive that ignored the write and missing it.
 
 ### Verification Is Reported Honestly
 
 A firmware erase can't be verified against an expected pattern, because the
-specification doesn't say what a drive must return afterwards. So the check is
-the one that means something: sample the device and confirm that no partition
-table, filesystem superblock, LVM or LUKS header survived. The certificate says
-"no recoverable structures found in N% of the device, sampled", because that is
-true. "100% verified" wouldn't be.
+specification doesn't say what a drive must return afterwards.
+
+So the check is the one that means something: sample the device and confirm that
+no partition table, filesystem superblock, LVM or LUKS header survived. The
+certificate says "no recoverable structures found in N% of the device, sampled",
+because that is true. "100% verified" wouldn't be.
 
 ### Cancellation Admits Its Limits
 
@@ -118,20 +122,23 @@ irreversible operation.
 
 ## Per-File Documentation
 
-There's no `docs/<file>.md` for each source file, and that's on purpose. Every
-module carries a long docstring covering what it does, why it's arranged that
-way, and the traps specific to it. A parallel tree of Markdown restating them
-would drift out of step with the code on the first change. The
-[file index](INDEX.md) maps each file to its purpose and points at the docstring.
+There's no `docs/<file>.md` for each source file, and that's on purpose.
+
+Every module carries a long docstring covering what it does, why it's arranged
+that way, and the traps specific to it. A parallel tree of Markdown restating
+them would drift out of step with the code on the first change. The [file
+index](INDEX.md) maps each file to its purpose and points at the docstring.
 
 ## Testing
 
 The tests need no hardware. The simulated device set in
-`discovery/simulation.py` covers the awkward capability combinations on purpose:
-Format NVM without Sanitize, Sanitize without Format, neither, a BIOS-frozen
-SATA disk, a spinning disk, and a protected system disk.
+`discovery/simulation.py` covers the awkward capability combinations on purpose.
+It has Format NVM without Sanitize, Sanitize without Format, neither, a
+BIOS-frozen SATA disk, a spinning disk, and a protected system disk.
 
 The tests that matter most are in `test_nvme.py`. They cover the two failure
-modes that are *silent*: a multi-namespace format that erases half a drive while
-reporting success, and a failed sanitize read as a successful one because it had
-stopped running.
+modes that are *silent*.
+
+One is a multi-namespace format that erases half a
+drive while reporting success. The other is a failed sanitize read as a
+successful one because it had stopped running.

@@ -12,7 +12,7 @@ carry docstrings covering their design and their traps, and the
 | [`zeroize/branding.py`](../zeroize/branding.py) | The palette and the mark, as vector geometry. Both the interface and the PDF draw from it, and the build generates every icon from it. |
 | [`zeroize/models.py`](../zeroize/models.py) | The data model shared by every layer: `Device`, `EraseMethod`, `EraseResult`, `RunSummary`, and the size/duration formatters. |
 | [`zeroize/config.py`](../zeroize/config.py) | Layered configuration and the organisation block printed on certificates. |
-| [`zeroize/paths.py`](../zeroize/paths.py) | Where logs, certificates and configuration live. Resolves the *invoking* user under `pkexec`, so certificates do not land in root's home. |
+| [`zeroize/paths.py`](../zeroize/paths.py) | Where logs, certificates and configuration live. Resolves the *invoking* user under `pkexec`, so certificates don't land in root's home. |
 | [`zeroize/process.py`](../zeroize/process.py) | The only module that runs an external command. Audit trail, dry-run switch, heartbeat runner. |
 | [`zeroize/logging_setup.py`](../zeroize/logging_setup.py) | CMTrace-format logging, one timestamped file per run. |
 | [`zeroize/cli.py`](../zeroize/cli.py) | Argument parsing, privilege check, and the `list` / `config` / `diagnostics` / `unfreeze` / `erase` subcommands. |
@@ -80,7 +80,7 @@ carry docstrings covering their design and their traps, and the
 
 | File | Purpose |
 |---|---|
-| [`tests/test_methods.py`](../tests/test_methods.py) | Capability gating: what each simulated drive is and is not offered. |
+| [`tests/test_methods.py`](../tests/test_methods.py) | Capability gating: what each simulated drive is and isn't offered. |
 | [`tests/test_nvme.py`](../tests/test_nvme.py) | Format scope across namespaces, and sanitize completion semantics. |
 | [`tests/test_certificate.py`](../tests/test_certificate.py) | Naming, the multi-serial rule, and rendering every shape of run. |
 | [`tests/test_safety.py`](../tests/test_safety.py) | The protection interlock, signature detection, sampling, configuration. |
