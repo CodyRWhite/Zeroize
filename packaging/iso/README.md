@@ -445,10 +445,11 @@ session's certificates folder telling you to copy them off before shutting down.
 
 ### Baking in Site Configuration
 
-Building a permanent appliance? Add the organisation block and any settings to
-`config/includes.chroot/etc/zeroize/config.json` before building. Every
-certificate the image produces is then correctly attributed, and nobody has to
-remember:
+Building a permanent appliance? Put the organisation block and any settings into
+the image. Every certificate it produces is then correctly attributed, and nobody
+has to remember.
+
+First save the settings as `config.json`:
 
 ```json
 {
@@ -460,6 +461,22 @@ remember:
   "certificate": { "output_volume_label": "ZEROIZE-OUT" }
 }
 ```
+
+Then put the file into a work folder of your own and build there. Without
+`WORK_DIR`, each build starts in a new, empty folder:
+
+```bash
+export WORK_DIR=/var/tmp/zeroize-iso
+mkdir -p "$WORK_DIR/config/includes.chroot/etc/zeroize"
+cp config.json "$WORK_DIR/config/includes.chroot/etc/zeroize/"
+python3 build.py iso
+```
+
+If you build with `sudo`, pass the folder along: `sudo WORK_DIR="$WORK_DIR" ...`.
+The build keeps a folder that you chose, so delete it before the next build.
+
+Boot the image once and run `sudo zeroize config` to check the settings before
+you rely on them.
 
 Editing `/etc/zeroize/config.json` inside a running live session works, but
 doesn't survive a reboot.
