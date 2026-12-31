@@ -125,7 +125,7 @@ def run_secure_erase(context: JobContext) -> EraseOutcome:
     recheck = run(["hdparm", "-I", device.path], timeout=30.0, log_output=False)
     if recheck.ok and "\tfrozen" in recheck.stdout.replace("not\tfrozen", ""):
         return EraseOutcome.failure(
-            "The drive is frozen by the system firmware. Use Try to unfreeze (or "
+            "The drive is frozen by the system firmware. Rescan, use Try to unfreeze (or "
             "zeroize unfreeze --device <path>), then start the erase again."
         )
 

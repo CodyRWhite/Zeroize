@@ -466,8 +466,8 @@ def _discard_reason(device: Device, security: AtaSecurity | None) -> str:
 #: controller is unstuck.
 SANITIZE_BLOCKED_REASON = (
     "the controller is refusing Sanitize (Access Denied) although SANICAP "
-    "advertises it. Use Unfreeze (suspends this machine), a brief suspend to "
-    "RAM, then rescan."
+    "advertises it. Use Unfreeze, which suspends this machine to RAM briefly, "
+    "then rescan."
 )
 
 
