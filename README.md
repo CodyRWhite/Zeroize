@@ -300,8 +300,8 @@ sudo zeroize list          # every drive, its registers, and what it supports
 sudo zeroize config        # the merged configuration
 sudo zeroize diagnostics   # logs, drive firmware state and system info, for review elsewhere
 sudo zeroize unfreeze --device /dev/sda   # clear an ATA security freeze
-sudo zeroize --simulate    # the interface against fictitious drives
-sudo zeroize --dry-run     # real drives; every destructive command logged and skipped
+sudo zeroize --simulate    # the interface against fictitious drives; no real drive is touched
+sudo zeroize --dry-run     # real drives, read only; everything that would change one is logged and skipped
 
 sudo zeroize erase --device /dev/nvme0n1 --device /dev/nvme1n1 \
                    --method nvme-sanitize-block \
@@ -310,6 +310,26 @@ sudo zeroize erase --device /dev/nvme0n1 --device /dev/nvme1n1 \
 ```
 
 `--yes-i-am-sure` is mandatory. Without it the command refuses to run.
+
+`--simulate` and `--dry-run` go before the subcommand, as in
+`sudo zeroize --dry-run erase ...`. Both change nothing:
+
+| | `--simulate` | `--dry-run` |
+|---|---|---|
+| Drives shown | A fixed, fictitious set | The real ones |
+| Reads from real drives | No | Yes, with a fixed list of read-only commands |
+| Erases, unmounts, unfreezes or suspends | No | No |
+| Writes a certificate | No | No |
+
+A command that isn't on the read-only list is held back, and the log says so. A
+SAS drive's sanitize methods show as unavailable in a dry run, because the check
+for them is held back too.
+
+> **Do not use `--dry-run` or `--simulate` in version 1.1.0 or older on a
+> machine with drives that matter.** There, a dry run of an ATA Sanitize method
+> really erases the drive. A dry run also detaches frozen SATA drives as soon as
+> it lists them, and unfreezing in a simulation acts on the real drive of the
+> same name.
 
 ---
 

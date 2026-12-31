@@ -36,7 +36,7 @@ import time
 
 from ..logging_setup import get_logger
 from ..models import JobState, PassResult, PassSpec, format_size
-from ..process import is_dry_run
+from ..process import refuse_in_rehearsal, rehearsal_mode
 from .context import EraseOutcome, JobContext
 
 _log = get_logger("Overwrite")
@@ -60,6 +60,7 @@ def _open_device(path: str) -> int:
     That is a second interlock behind the one discovery applies, and it is the
     one the kernel itself enforces.
     """
+    refuse_in_rehearsal(f"open {path} for writing")
     flags = os.O_WRONLY | os.O_EXCL
     if hasattr(os, "O_CLOEXEC"):
         flags |= os.O_CLOEXEC
@@ -307,7 +308,7 @@ def run_overwrite(context: JobContext) -> EraseOutcome:
     block_size = context.settings.erase.overwrite_block_size
     total_blocks = (device.size_bytes + block_size - 1) // block_size
 
-    if device.simulated or is_dry_run():
+    if device.simulated or rehearsal_mode():
         return _simulated_overwrite(context)
 
     if device.size_bytes <= 0:

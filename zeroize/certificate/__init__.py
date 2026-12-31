@@ -25,7 +25,11 @@ from .naming import certificate_filename, certificate_id
 
 _log = get_logger("Certificate")
 
-__all__ = ["certificate_filename", "certificate_id", "issue_certificate"]
+__all__ = ["RehearsalError", "certificate_filename", "certificate_id", "issue_certificate"]
+
+
+class RehearsalError(RuntimeError):
+    """A certificate was asked for a dry run or a simulation."""
 
 
 def issue_certificate(
@@ -42,7 +46,14 @@ def issue_certificate(
     system where ReportLab is missing. An erase must not be blocked by a
     reporting dependency; it is the certificate that fails, loudly, and the
     erase that still happened.
+
+    A dry run or a simulation gets no certificate: it raises
+    :class:`RehearsalError`. The document would carry a serial number, the word
+    "Success" and a seal for a drive that still holds all of its data.
     """
+    if summary.rehearsal:
+        raise RehearsalError(f"no certificate is issued for a {summary.rehearsal}")
+
     from .pdf import render_certificate, write_json_sidecar
 
     directory = output_directory

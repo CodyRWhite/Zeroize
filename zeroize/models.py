@@ -395,6 +395,9 @@ class EraseResult:
     #: True when the run completed without the process being interrupted.
     uninterrupted: bool = True
     bytes_written: int = 0
+    #: ``"dry run"`` or ``"simulation"`` when no drive was touched, else empty.
+    #: Recorded per result, because the mode can change after the run.
+    rehearsal: str = ""
 
     @property
     def duration_seconds(self) -> float:
@@ -407,6 +410,8 @@ class EraseResult:
     @property
     def result_word(self) -> str:
         """The certificate's "Result" field."""
+        if self.rehearsal and self.succeeded:
+            return "Not erased"
         return {
             JobState.SUCCEEDED: "Erased",
             JobState.FAILED: "Failed",
@@ -445,6 +450,11 @@ class RunSummary:
     def serials(self) -> list[str]:
         """Serial numbers of every drive in the run, in certificate order."""
         return [result.device.serial or result.device.name for result in self.results]
+
+    @property
+    def rehearsal(self) -> str:
+        """The mode of a run that touched no drive, or an empty string."""
+        return next((result.rehearsal for result in self.results if result.rehearsal), "")
 
     @property
     def all_succeeded(self) -> bool:

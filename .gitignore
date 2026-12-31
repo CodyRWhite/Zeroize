@@ -58,3 +58,17 @@ htmlcov/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ---------------------------------------------------------------------------
+# Secrets and local work
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key
+*.local.*
+CLAUDE.md
+.private/
+.worktrees/
