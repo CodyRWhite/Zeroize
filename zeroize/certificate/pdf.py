@@ -607,7 +607,7 @@ def _header_section(
         summary_line = (
             f"{erased} of {total} drive(s) sanitised, {failed} failed - "
             f"run ended after {format_duration(summary.duration_seconds)}. "
-            f"Only the drives marked Succeeded below were erased."
+            f"Only the drives marked Erased below were erased."
         )
 
     run_rows.append(("Drives erased", f"{erased} of {total}"))

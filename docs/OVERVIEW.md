@@ -46,8 +46,9 @@ means the destructive code paths can be tested without a display.
 
 `process.py` is the only module that runs an external command. Everything goes
 through it, which buys three things a scattered `subprocess.run` would not:
-a complete audit trail written *before* each command runs, one global dry-run
-switch, and consistent handling of a missing tool.
+a complete audit trail written *before* each command runs, one place that
+holds commands back in a dry run or a simulation, and consistent handling of a
+missing tool.
 
 ## Key decisions
 
