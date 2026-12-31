@@ -88,6 +88,10 @@ target is `/dev/nvme0n1`, and guessing by name gets that exactly backwards.
 `_protection_reason` walks the whole child tree, so root on LVM on LUKS on a
 partition still protects the physical drive underneath.
 
+### The Confirmation Asks for a Typed Word
+
+A second "Are you sure?" button teaches people to click twice without reading. Typing doesn't.
+
 ### The Engine Re-Checks Everything
 
 `_preflight` runs right before any command and repeats checks the interface

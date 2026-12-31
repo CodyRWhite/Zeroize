@@ -36,7 +36,7 @@ A drive with mounted filesystems that aren't system paths is refused when the ru
 2. **Select the drives.** **Select all erasable** ticks every drive that isn't protected, so read the list again after using it. Pressing it again clears them.
 3. **Pick a method for each drive,** or keep the recommended one. The information button on a drive shows every method and why some are unavailable. [Erase Methods](erase-methods.md) explains the choice.
 4. **Press Erase.** The button says how many drives you picked. The dialog lists each drive's path, product, serial number, size and method. **This is the last chance to stop.**
-5. **Enter your name.** It's printed on the certificate. Account names such as `root` or `user` aren't accepted.
+5. **Enter your name.** It's printed on the certificate. Account names such as `root` or `user` aren't accepted, and the box is never filled in for you.
 6. **Type `ERASE`** and press the **Erase** button.
 7. **Open the certificate** when the run finishes, and check the result of every drive. The result screen has **Open certificate** and **Open certificate folder** buttons.
 

@@ -103,7 +103,7 @@ sudo dnf install ./zeroize-1.1.0-1.noarch.rpm     # Fedora
 sudo zypper install ./zeroize-1.1.0-1.noarch.rpm  # openSUSE Tumbleweed
 ```
 
-Start **Zeroize Drive Wiper** from the applications menu. It runs as root, so you're asked to authenticate.
+Start **Zeroize Drive Wiper** from the applications menu. It runs as root through `pkexec`, so you're asked to authenticate.
 
 An installed system protects only the drives it's using. **Every other drive in the machine can be erased**, including a second operating system or a data drive that happens not to be mounted.
 
