@@ -43,8 +43,11 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v7
         with:
@@ -60,6 +63,7 @@ jobs:
   test:
     name: Test (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -68,6 +72,8 @@ jobs:
         python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v7
         with:
@@ -85,8 +91,11 @@ jobs:
   scripts:
     name: Shell scripts
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Check syntax
         # A syntax error in build-iso.sh otherwise costs a fifteen-minute
@@ -144,6 +153,7 @@ jobs:
   package:
     name: Build ${{ matrix.target }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [lint, test]
     strategy:
       fail-fast: false
@@ -151,6 +161,8 @@ jobs:
         target: [deb, rpm]
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@v7
         with:
@@ -184,6 +196,7 @@ jobs:
     if: ${{ always() }}
     needs: [lint, test, scripts, package]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: Require every job to have succeeded
