@@ -382,9 +382,9 @@ def _ata_reason(method: EraseMethod, security: AtaSecurity | None) -> str:
         return "the drive does not report the ATA security feature set"
     if security.frozen:
         return (
-            "the drive is frozen by the system firmware. Run "
-            "'zeroize unfreeze --device <path>' to try clearing it, or from a "
-            "terminal: echo 1 | sudo tee /sys/block/<name>/device/delete "
+            "the drive is frozen by the system firmware. Use Try to unfreeze, or run "
+            "'zeroize unfreeze --device <path>'. By hand: "
+            "echo 1 | sudo tee /sys/block/<name>/device/delete "
             "&& echo '- - -' | sudo tee /sys/class/scsi_host/host*/scan"
         )
     if security.locked:
@@ -466,8 +466,8 @@ def _discard_reason(device: Device, security: AtaSecurity | None) -> str:
 #: controller is unstuck.
 SANITIZE_BLOCKED_REASON = (
     "the controller is refusing Sanitize (Access Denied) although SANICAP "
-    "advertises it - use Unfreeze, which suspends this machine to RAM briefly, "
-    "then rescan"
+    "advertises it. Use Unfreeze (suspends this machine), a brief suspend to "
+    "RAM, then rescan."
 )
 
 

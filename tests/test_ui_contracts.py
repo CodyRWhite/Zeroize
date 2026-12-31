@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -108,3 +109,33 @@ def test_suspend_is_confirmed_before_it_happens():
         "the prompt does not tell the operator that every drive in the machine "
         "is affected"
     )
+
+
+@pytest.mark.parametrize(
+    ("path", "shown"),
+    [
+        ("out/certificate.pdf", "out/certificate.pdf"),
+        ("", "not written"),
+        (None, "not written"),
+    ],
+)
+def test_the_result_page_says_when_no_certificate_was_written(path, shown):
+    """``show_result`` is run on its own, against stand-ins for the widgets."""
+    method = next(
+        node
+        for node in ast.walk(ast.parse(_source("progress_view.py")))
+        if isinstance(node, ast.FunctionDef) and node.name == "show_result"
+    )
+    # Annotations are not needed to run it, and would need the real imports.
+    method.returns = None
+    for argument in method.args.kwonlyargs:
+        argument.annotation = None
+    namespace = {"icons": MagicMock()}
+    exec(compile(ast.Module(body=[method], type_ignores=[]), "progress_view.py", "exec"), namespace)  # noqa: S102 - our own source
+
+    view = MagicMock()
+    namespace["show_result"](view, succeeded=1, failed=0, certificate_path=path, serials=["AAA"])
+
+    description = view._status.set_description.call_args.args[0]
+    assert description.endswith(f"Certificate: {shown}")
+    view._open_button.set_sensitive.assert_called_once_with(bool(path))

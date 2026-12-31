@@ -116,7 +116,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--certificate-dir",
         type=Path,
         default=None,
-        help="where to write the certificate; defaults to the configured directory",
+        help=(
+            "where to write the certificate; defaults to the configured directory, "
+            "else the certificate volume, else your home folder"
+        ),
     )
     erase.add_argument(
         _CONFIRMATION_FLAG,
@@ -134,7 +137,7 @@ def _require_root(action: str) -> bool:
         return True
     print(
         f"Zeroize must run as root to {action}. "
-        f"Try: sudo zeroize  (or launch it from the desktop, which uses pkexec).",
+        f"Run the same command with sudo, or start Zeroize from the applications menu.",
         file=sys.stderr,
     )
     return False
