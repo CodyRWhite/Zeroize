@@ -154,7 +154,8 @@ jobs:
     name: Build ${{ matrix.target }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [lint, test]
+    # Deliberately does not wait for lint and test: CI passed needs all of them,
+    # and waiting added their run time to every pull request.
     strategy:
       fail-fast: false
       matrix:
