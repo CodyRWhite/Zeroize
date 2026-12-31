@@ -20,7 +20,7 @@ You've got drives to get rid of, and someone is going to ask you to prove they w
 - **The right method for each drive.** Zeroize offers only what the drive says it accepts, and shows why the rest are unavailable.
 - **A guard on the running system.** The drives it's using, and the live stick, can't be selected.
 - **Proof that's honest.** A failed drive makes a report, not a certificate of erasure.
-- **Window or command line**, plus test modes that erase nothing.
+- **Window or command line.** Both do the same job.
 
 <div align="center">
 <img src="docs/images/wiki/overview.svg" alt="How a run goes: find the drives, pick a method, confirm, erase, verify, then write the certificate." width="640">
@@ -31,7 +31,7 @@ You've got drives to get rid of, and someone is going to ask you to prove they w
 > [!CAUTION]
 > **Erasing is permanent.** It destroys every partition and file on the drive, and nobody can get them back. Match each serial number to the label on the physical drive.
 
-- **Not everything is protected.** Only drives the running system is using are blocked. A second operating system, backups or an unmounted RAID or pool member **can be erased**. On unusual storage layouts, ZFS for example, don't count on the system drive being detected. With `safety.allow_mounted_devices` on, mounted data drives are unmounted and erased too.
+- **Not everything is protected.** Only drives the running system is using are blocked. A second operating system, backups or an unmounted RAID or pool member **can be erased**. On an unusual storage layout, check the list twice. With `safety.allow_mounted_devices` on, mounted data drives are unmounted and erased too.
 - **The command line starts at once.** `zeroize erase` with `--yes-i-am-sure` shows no list and asks for no typed word.
 - **Stopping doesn't stop a firmware erase.** Sanitize, Format, Secure Erase and TRIM carry on once started. A stopped overwrite leaves a drive only partly erased.
 - **Overwriting flash can't reach every cell.** On SSDs and NVMe drives, use the drive's own erase command where it has one.
