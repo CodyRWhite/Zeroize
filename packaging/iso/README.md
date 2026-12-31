@@ -64,12 +64,14 @@ sudo WORK_DIR=/var/tmp/zeroize-iso packaging/iso/build-iso.sh \
 ```
 
 **The one trap:** the build tree must never live on `/mnt/c`, `/mnt/d` or any
-other Windows drive. DrvFs can't represent the ownership, setuid bits, symlinks
-and device nodes `debootstrap` needs. The chroot stage then fails partway through
-with confusing permission errors, thirty minutes into a build that looked like it
-was working. The script's default `WORK_DIR` is already on the Linux filesystem,
-it refuses a `WORK_DIR` under `/mnt/`, and it warns if the Linux filesystem has
-under 15 GB free.
+other Windows drive.
+
+DrvFs can't represent the ownership, setuid bits, symlinks and device nodes
+`debootstrap` needs. The chroot stage then fails partway through with confusing
+permission errors, thirty minutes into a build that looked like it was working.
+The script's default `WORK_DIR` is already on the Linux filesystem, it refuses a
+`WORK_DIR` under `/mnt/`, and it warns if the Linux filesystem has under 15 GB
+free.
 
 Reading the `.deb` from `/mnt/d` and writing the finished ISO back to `/mnt/d`
 are both fine. Those are plain file copies, not a chroot.
@@ -89,7 +91,7 @@ Environment overrides:
 |---|---|---|
 | `DISTRIBUTION` | `bookworm` | The base release |
 | `ARCHITECTURE` | `amd64` | |
-| `WORK_DIR` | `/var/tmp/zeroize-iso-XXXXXX` | Where the chroot is assembled. Not `/tmp`: that is a tmpfs on WSL and on systemd hosts, and 10-15 GB of chroot does not belong in RAM. |
+| `WORK_DIR` | `/var/tmp/zeroize-iso-XXXXXX` | Where the chroot is assembled. Not `/tmp`: that's a tmpfs on WSL and on systemd hosts, and 10-15 GB of chroot doesn't belong in RAM. |
 
 `bookworm` is the default rather than something newer because it's the oldest
 release Zeroize supports, so an image built on it runs on the widest range of
@@ -136,17 +138,22 @@ trade goes the other way:
 - **There's nothing to gain from letting Rufus manage the layout.** The writable
   certificate partition is already in the `.img`, so Rufus has nothing to create.
 
-**After writing, Windows may offer to format part of the stick. Say no.** The
-boot portion is an ISO 9660 filesystem, which Windows can't read, so it reports
-it as unformatted. That's expected. The `ZEROIZE-OUT` partition *will* mount
-normally and get a drive letter. That's the one certificates land on.
+**After writing, Windows may offer to format part of the stick. Say no.**
+
+The boot portion is an ISO 9660 filesystem, which Windows can't read, so it
+reports it as unformatted. That's expected.
+
+The `ZEROIZE-OUT` partition *will* mount normally and get a drive letter. That's
+the one certificates land on.
 
 ### Verify the Stick. Every Time.
 
-**Do not skip this.** Rufus reports success when the write call returns, which is
-not the same as the bytes being on the stick. A silently bad write gives you a
-stick that boots, loads its kernel, and then dies mounting a filesystem whose
-contents are wrong. It looks like a broken image and isn't.
+**Do not skip this.** Rufus reports success when the write call returns, which
+is not the same as the bytes being on the stick.
+
+A silently bad write gives you a stick that boots, loads its kernel, and then
+dies mounting a filesystem whose contents are wrong. It looks like a broken
+image and isn't.
 
 In an **elevated** PowerShell:
 
@@ -155,8 +162,8 @@ In an **elevated** PowerShell:
 ```
 
 It lists the removable drives, reads back exactly as many bytes as the ISO
-contains, and compares SHA-256. `MATCH` means the medium is a byte-for-byte copy.
-Anything else means rewrite it.
+contains, and compares them byte for byte. `MATCH` means the medium is a
+byte-for-byte copy. Anything else means rewrite it.
 
 That check is also what makes the DD-mode argument real. A stick that hashes
 equal to the published image is a wiping medium you can show wasn't altered,
@@ -178,11 +185,13 @@ both look like a corrupt image:
 * **Writes that never land.** They cache writes and report flushes they haven't
   performed, so the write completes and the data isn't there. Such a bridge
   typically reports `doesn't support DPO or FUA` in the kernel log.
-* **Bad reads under load.** Several corrupt *reads* under sustained load through
-  the UAS driver. Small reads succeed (the ISO metadata, the kernel, the initrd),
-  and then the first large sequential read of the ~850 MB squashfs comes back
-  wrong. The symptom is `Can't find a SQUASHFS superblock on loop0` and a drop to
-  an `(initramfs)` prompt.
+* **Bad reads under load.** Several of them corrupt *reads* under sustained load
+  through the UAS driver.
+
+  Small reads succeed (the ISO metadata, the kernel, the initrd), and then the
+  first large sequential read of the ~850 MB squashfs comes back wrong. The
+  symptom is `Can't find a SQUASHFS superblock on loop0` and a drop to an
+  `(initramfs)` prompt.
 
 If you must use one, verify with the script above before booting, and if reads
 are the problem add `usb-storage.quirks=VVVV:PPPP:u` to the kernel command line
@@ -198,9 +207,9 @@ attached that way only offers the software overwrite methods anyway, never
 |---|---|
 | **Rufus, DD Image mode** | **Recommended.** Exact copy, signed chain intact, verifiable. |
 | Rufus, ISO Image mode | Works, but rewrites the bootloader and the stick no longer matches the published hash. Use only if DD mode fails to boot on a specific machine. |
-| balenaEtcher | Fine. It only does DD-style writes, so there is no mode to get wrong. No control over the second partition. |
+| balenaEtcher | Fine. It only does DD-style writes, so there's no mode to get wrong. No control over the second partition. |
 | **Ventoy** | **Avoid for this image.** Ventoy inserts its own bootloader ahead of shim, so Secure Boot requires enrolling Ventoy's key through MOK on every machine, and the chain that boots is no longer the Debian-signed one this image was verified as. |
-| Windows built-in tools | No. `diskpart` and File Explorer cannot write a hybrid ISO; copying the files out does not produce a bootable stick. |
+| Windows built-in tools | No. `diskpart` and File Explorer can't write a hybrid ISO, and copying the files out doesn't produce a bootable stick. |
 
 ### The Certificates Partition Is Already in the Image
 
@@ -212,9 +221,11 @@ when you plug it back in.
 
 **Do not add a partition with `diskpart`.** A hybrid ISO has a deliberately odd
 partition table: a type `0x00` entry, and the EFI partition nested inside its
-sector range, alongside a GPT. Windows doesn't understand that layout and
-rewrites it when adding a partition, which breaks the boot. This has been tested
-and it does break it. The same applies to resizing from Windows.
+sector range, alongside a GPT.
+
+Windows doesn't understand that layout and rewrites it when adding a partition,
+which breaks the boot. This has been tested and it does break it. The same
+applies to resizing from Windows.
 
 Size it at build time to suit your sticks:
 
@@ -273,25 +284,27 @@ overwrite whatever you name, **including the drive you are working from**.
 
 ## What Is on It
 
-- **XFCE**, autologin as `zeroize`, no password. XFCE rather than GNOME because
-  it boots faster on the elderly hardware these images usually run on, and
-  because a GNOME live session pulls in an installer, a software centre and an
-  online-accounts stack that have no business on a wipe appliance.
+- **XFCE**, autologin as `zeroize`, no password. XFCE boots faster than GNOME on
+  the elderly hardware these images usually run on. A GNOME live session also
+  pulls in an installer, a software centre and an online-accounts stack that
+  have no business on a wipe appliance.
 - **Zeroize**, plus `nvme-cli`, `hdparm`, `sg3-utils`, `smartmontools`,
   `dmidecode`, `gdisk` and `parted`.
 - **A desktop launcher** and a menu entry.
 - **A polkit rule** that lets the autologin operator run Zeroize without an
   authentication prompt. **This exists only inside the ISO.** The `.deb` and
   `.rpm` never ship it, so an ordinary installation still requires
-  authentication. On the live image the account has no password, so a prompt
-  couldn't be answered and the appliance would be unusable.
+  authentication.
+
+  On the live image the account has no password, so a prompt couldn't be
+  answered and the appliance would be unusable.
 
 ## Secure Boot
 
 > [!IMPORTANT]
 > **Non-Windows Secure Boot certificates must be enabled in firmware for this
 > image to boot with Secure Boot on.** The third-party *Microsoft UEFI CA* is
-> what signs Linux shim; the similarly named *Windows UEFI CA* signs only
+> what signs Linux shim. The similarly named *Windows UEFI CA* signs only
 > Windows. See [If the machine refuses to boot
 > it](#if-the-machine-refuses-to-boot-it) below for the distinction and the
 > per-vendor steps.
@@ -303,11 +316,12 @@ firmware db  ->  shim (bootx64.efi)  ->  grub (grubx64.efi)  ->  vmlinuz
                  Microsoft-signed        Debian-signed          Debian-signed
 ```
 
-**The 2026 certificate transition is covered.** The Microsoft Corporation UEFI CA
-2011, the third-party CA that has signed shims for over a decade, expired in
-June 2026 and is being replaced by the Microsoft UEFI CA 2023. Debian's shim
-carries **both** signatures, so one image boots on firmware that trusts either
-certificate:
+**The 2026 certificate transition is covered.** The Microsoft Corporation UEFI
+CA 2011, the third-party CA that has signed shims for over a decade, expired in
+June 2026. The Microsoft UEFI CA 2023 is replacing it.
+
+Debian's shim carries **both** signatures, so one image boots on firmware that
+trusts either certificate:
 
 | Firmware db contains | Result |
 |---|---|
@@ -323,11 +337,10 @@ xorriso -osirrox on -indev zeroize-live-bookworm-amd64.iso \
 sbverify --list /tmp/bootx64.efi | grep "CN="
 ```
 
-You should see both `Microsoft Corporation UEFI CA 2011` and
-`Microsoft UEFI CA 2023`. The build runs this check itself and warns loudly if
-either signature is missing, because a bootloader package that failed to install
-still produces a bootable-*looking* ISO that a Secure Boot machine silently
-refuses.
+You should see both `Microsoft Corporation UEFI CA 2011` and `Microsoft UEFI CA
+2023`. The build runs this check itself and warns loudly if either signature is
+missing. That matters, because a bootloader package that failed to install still
+produces a bootable-*looking* ISO that a Secure Boot machine silently refuses.
 
 The build passes `--uefi-secure-boot enable` rather than leaving live-build on
 its `auto` default, so a missing signed bootloader fails the build instead of
@@ -336,8 +349,8 @@ the boot.
 ### If the Machine Refuses to Boot It
 
 Almost always the same cause: **the firmware trusts the Windows CA but not the
-third-party one.** Microsoft operates two separate Secure Boot CAs, and the
-names are close enough to be actively misleading:
+third-party one.** Microsoft operates two separate Secure Boot CAs. Their names
+are close enough to be actively misleading:
 
 | Certificate in firmware setup | What it signs |
 |---|---|
@@ -374,16 +387,17 @@ CA* under Security -> Secure Boot.
 **If site policy forbids enabling it**, in order of preference:
 
 1. **Turn Secure Boot off for the wipe.** The machine is being decommissioned
-   and its drive is about to be destroyed. Turn it back on afterwards if the
-   machine is being redeployed.
+   and its drive is about to be destroyed.
+
+   Turn it back on afterwards if the machine is being redeployed.
 2. Wipe on a dedicated bench machine that permits the third-party CA.
 3. Pull the drive and erase it from the bench machine. Note that USB-to-NVMe
    bridges rarely pass the NVMe admin command set through, so an enclosure
    usually leaves only the software overwrite methods available.
 
-Enrolling your own key through MOK is **not** a workaround: MOK sits below
-shim in the chain and cannot authorise shim itself, which is what the firmware
-is refusing.
+Enrolling your own key through MOK is **not** a workaround: MOK sits below shim
+in the chain and can't authorise shim itself, which is what the firmware is
+refusing.
 
 Once it does boot, confirm the machine really was enforcing:
 
@@ -396,13 +410,14 @@ mokutil --sb-state      # "SecureBoot enabled"
 - **This is Debian's shim, not a Zeroize-signed one.** Nothing here is signed by a
   key you control, so `mokutil` enrolment isn't required and isn't used.
 - **Only the boot chain is verified, not the application.** Secure Boot attests
-  that the kernel Debian shipped is the kernel that booted. Zeroize itself is a
-  Python package on the live filesystem, covered by the squashfs and not by a
-  signature. The ISO's SHA-256 is what attests to it.
+  that the kernel Debian shipped is the kernel that booted.
+
+  Zeroize itself is a Python package on the live filesystem, covered by the
+  squashfs and not by a signature. The ISO's SHA-256 is what attests to it.
 - **Custom or locked-down firmware may still refuse it.** Machines with only an
-  OEM key in db, or with the Microsoft third-party CA removed by policy, reject
-  every Linux live image, this one included. `mokutil --sb-state` is installed in
-  the live session to help you diagnose that.
+  OEM key in db reject every Linux live image, this one included. So do machines
+  with the Microsoft third-party CA removed by policy. `mokutil --sb-state` is
+  installed in the live session to help you diagnose that.
 
 ## Where Certificates Go
 
@@ -411,9 +426,9 @@ image. Anything written to either is gone at power off, which won't do for the
 one thing the tool exists to produce.
 
 So Zeroize looks for a mounted, writable volume labelled **`ZEROIZE-OUT`** and
-writes certificates to `Zeroize Certificates\` on it. That is either a second
-partition on the boot stick or a separate stick. See
-[Adding a Certificates Partition by Hand](#adding-a-certificates-partition-by-hand-not-recommended).
+writes certificates to `Zeroize Certificates\` on it. That's either a second
+partition on the boot stick or a separate stick. See [Adding a Certificates
+Partition by Hand](#adding-a-certificates-partition-by-hand-not-recommended).
 
 Resolution order, first match wins:
 
