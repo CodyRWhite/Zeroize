@@ -108,6 +108,8 @@ jobs:
     needs: [packages, image]
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -245,6 +247,18 @@ jobs:
         shell: bash
 
 
+      - name: Attest where the files were built
+        # A signed record tying each file to this repository, workflow and
+        # commit. Checked with: gh attestation verify <file> --repo <owner/name>
+        if: github.ref_type == 'tag'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            artifacts/*.deb
+            artifacts/*.rpm
+            artifacts/*.iso
+            artifacts/*.img.xz
+
       - name: Refuse to overwrite a published release
         if: github.ref_type == 'tag'
         env:
@@ -285,6 +299,12 @@ jobs:
             the raw image is 2.2 GB, about half of it an empty partition.
 
             ### Verify it
+
+            That a file was built by this repository's release workflow:
+
+            ```sh
+            gh attestation verify <file> --repo ${{ github.repository }}
+            ```
 
             The file as downloaded:
 
