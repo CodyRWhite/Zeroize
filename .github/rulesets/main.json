@@ -38,25 +38,7 @@
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
           {
-            "context": "Lint"
-          },
-          {
-            "context": "Test (Python 3.11)"
-          },
-          {
-            "context": "Test (Python 3.12)"
-          },
-          {
-            "context": "Test (Python 3.13)"
-          },
-          {
-            "context": "Shell scripts"
-          },
-          {
-            "context": "Build deb"
-          },
-          {
-            "context": "Build rpm"
+            "context": "CI passed"
           }
         ]
       }
