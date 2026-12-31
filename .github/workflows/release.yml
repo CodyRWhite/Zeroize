@@ -19,6 +19,7 @@ jobs:
   packages:
     name: Build packages
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -72,6 +73,7 @@ jobs:
   publish:
     name: Publish the release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Both, and publishing does not start until each has succeeded. If the
     # image fails, no release is published at all - which is the right outcome:
     # the .img is the artefact most people actually want, and a release missing
