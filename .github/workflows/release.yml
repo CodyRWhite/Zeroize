@@ -11,6 +11,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # A rehearsal: run it from a branch and everything happens except publishing.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -39,6 +41,10 @@ jobs:
         # another, and nothing downstream can tell which is right.
         run: |
           source_version=$(python3 -c "import zeroize; print(zeroize.__version__)")
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "rehearsal of $source_version: no tag to compare"
+            exit 0
+          fi
           tag_version="${GITHUB_REF_NAME#v}"
           echo "source: $source_version"
           echo "tag:    $tag_version"
@@ -208,6 +214,7 @@ jobs:
 
 
       - name: Publish
+        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
           draft: true
