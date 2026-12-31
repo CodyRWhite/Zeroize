@@ -15,45 +15,51 @@
 
 ---
 
-Zeroize discovers attached drives, shows what is on them, erases the ones you
-select using a method the drive's own firmware will accept, and issues a PDF
-certificate recording what was destroyed, how, and on which machine. When
-several drives are erased together, one certificate covers the run and lists
-every serial number.
+You've got drives to get rid of, and someone is going to ask you to prove they
+were wiped.
+
+Zeroize finds the attached drives and shows what's on them. It erases the ones
+you select with a method the drive's own firmware will accept, then hands you a
+PDF certificate of what was destroyed, how, and on which machine. Erase several
+drives together and one certificate covers the run, with every serial number on
+it.
 
 It ships as a `.deb`, an `.rpm`, and a bootable live USB image that boots to a
-desktop with the application already running.
+desktop with the application already running. Grab them from the
+[releases page](https://github.com/CodyRWhite/Zeroize/releases).
 
 ---
 
-## What it does differently
+## What It Does Differently
 
 **It asks the drive what it can do.** Not every NVMe controller implements
 Format NVM, and far fewer implement Sanitize. Zeroize reads the capability
-registers - `OACS`, `FNA`, `SANICAP` for NVMe; the ATA security block for
-SATA - and offers only the methods that drive will actually accept. Methods it
-cannot use are shown greyed out **with the reason**, so an operator can see
-that a drive lacks Sanitize support rather than wondering where the option
-went.
+registers (`OACS`, `FNA`, `SANICAP` for NVMe, the ATA security block for SATA)
+and offers only the methods that drive will actually accept.
 
-**It cannot erase the machine it is running on.** The drive carrying root,
-`/boot`, active swap, or the live medium Zeroize itself booted from is detected
-and can never be selected. The check is based on what is actually mounted, not
-on device naming - on a live USB the boot medium is frequently `/dev/sda` while
-the drive to be wiped is `/dev/nvme0n1`, and a naming heuristic gets that
-exactly backwards.
+The rest are greyed out **with the reason**, so you can see that a drive lacks
+Sanitize support instead of wondering where the option went.
+
+**It can't erase the machine it's running on.** The drive carrying root,
+`/boot`, active swap, or the live medium Zeroize booted from is detected and can
+never be selected.
+
+The check looks at what's actually mounted, not at device names. On a live USB
+the boot medium is often `/dev/sda` while the drive to wipe is `/dev/nvme0n1`,
+and guessing by name gets that exactly backwards.
 
 **It tells the truth about what it did.** A failed erase still produces a
-certificate, marked as a failure, listing which pass failed and why. Verification
-is reported as what it actually was - "no recoverable structures found in 10% of
-the device, sampled" - rather than an unqualified "100% verified".
+certificate, marked as a failure, listing which pass failed and why.
+Verification is reported as what it actually was ("no recoverable structures
+found in 10% of the device, sampled") rather than an unqualified "100%
+verified".
 
 ---
 
-## Erase methods
+## Erase Methods
 
-Offered in this order, following NIST SP 800-88r1: use the drive's own purge
-command where it has one, and fall back to a software overwrite only when the
+Zeroize offers methods in this order, following NIST SP 800-88r1: the drive's
+own purge command where it has one, and a software overwrite only when the
 hardware offers nothing.
 
 | Method | Command | Requires |
@@ -77,34 +83,41 @@ hardware offers nothing.
 | Overwrite - German VSITR, 7 pass | internal writer | any writable device |
 | Overwrite - Gutmann, 35 pass | internal writer | any writable device |
 
-ATA Sanitize is worth knowing about separately: unlike Secure Erase it is
-**not blocked by the BIOS security freeze**, so on a frozen drive whose
-controller will not accept a bus reset it is often the only firmware purge
-still available. Whole-device TRIM is listed for completeness and labelled
-honestly - it is a vendor operation, **not** a NIST SP 800-88 method, and is
-only offered when the drive guarantees deterministic zeros after a trim.
+**ATA Sanitize is worth knowing about.** Unlike Secure Erase it is **not
+blocked by the BIOS security freeze**. On a frozen drive whose controller won't
+accept a bus reset, it's often the only firmware purge still available.
 
-### Two NVMe details worth knowing
+Whole-device TRIM is listed for completeness and labelled honestly. It's a
+vendor operation, **not** a NIST SP 800-88 method, and it's only offered when the
+drive guarantees deterministic zeros after a trim.
 
-**Scope.** Sanitize is issued to the *controller* (`/dev/nvme0`) and covers
-every namespace. Format is issued to a *namespace* (`/dev/nvme0n1`) and covers
-only that one - unless `FNA` bit 0 says otherwise. On a multi-namespace drive
-with that bit clear, a single format erases part of the drive while reporting
-complete success. Zeroize enumerates the namespaces and formats each in turn,
-listing every one separately on the certificate.
+### Two NVMe Details Worth Knowing
 
-**Completion.** A sanitize that has stopped running has not necessarily
-succeeded: `SSTAT` 1 means completed, `SSTAT` 3 means failed, and both report
-"not in progress". Zeroize requires an explicit success status and records the
-controller's Global Data Erased attestation when it is set.
+**Scope.** Sanitize goes to the *controller* (`/dev/nvme0`) and covers every
+namespace.
 
-### Overwriting flash
+Format goes to a *namespace* (`/dev/nvme0n1`) and covers only that one, unless
+`FNA` bit 0 says otherwise. On a multi-namespace drive with that bit clear, a
+single format erases part of the drive while reporting complete success. So
+Zeroize lists the namespaces, formats each in turn, and puts every one on the
+certificate separately.
 
-Multi-pass overwrite methods are offered for SSDs and NVMe drives, because some
-policies still mandate them - but they carry a caution. Wear levelling and
-over-provisioning mean a block-level overwrite cannot reach every cell that once
-held data, which is exactly why NIST directs you to the drive's own purge
-command instead. Zeroize states this and lets the operator decide.
+**Completion.** A sanitize that has stopped running hasn't necessarily
+succeeded. `SSTAT` 1 means completed, `SSTAT` 3 means failed, and both report
+"not in progress".
+
+Zeroize requires an explicit success status and records the controller's Global
+Data Erased attestation when it is set.
+
+### Overwriting Flash
+
+Zeroize offers multi-pass overwrite methods for SSDs and NVMe drives, because
+some policies still require them. They carry a caution, though. Wear levelling
+and over-provisioning mean a block-level overwrite **can't reach every cell**
+that once held data, which is why NIST points you to the drive's own purge
+command instead.
+
+Zeroize says so and lets you decide.
 
 ---
 
@@ -116,25 +129,24 @@ command instead. Zeroize states this and lets the operator decide.
 sudo apt install ./zeroize_1.1.0_all.deb
 ```
 
-### Fedora / RHEL / openSUSE
+### Fedora
 
 ```sh
-sudo dnf install ./zeroize-1.1.0-1.noarch.rpm     # Fedora, RHEL
-sudo zypper install ./zeroize-1.1.0-1.noarch.rpm  # openSUSE
+sudo dnf install ./zeroize-1.1.0-1.noarch.rpm
 ```
 
-Dependencies come from the distribution archive; nothing is vendored. Zeroize
-needs `nvme-cli`, `hdparm`, `sg3_utils`, `util-linux`, GTK 4, libadwaita,
-PyGObject and ReportLab, all of which every target distribution packages.
+Dependencies come from your distribution's archive and nothing is vendored.
+Zeroize needs `nvme-cli`, `hdparm`, `sg3_utils`, `util-linux`, GTK 4,
+libadwaita, PyGObject and ReportLab, which every target distribution packages.
 
-### Bootable live USB
+### Bootable Live USB
 
-The live image boots to a desktop with Zeroize installed and a launcher on the
-desktop - no installation, and nothing written to the machine's own drives.
-See [packaging/iso/README.md](packaging/iso/README.md).
+The live image boots to a desktop with Zeroize installed and a launcher waiting.
+There's nothing to install, and nothing gets written to the machine's own
+drives. The [live image guide](packaging/iso/README.md) has the details.
 
 On Windows, write it with **Rufus in DD Image mode** (not the ISO Image mode
-Rufus suggests first), then verify it landed:
+Rufus suggests first), then check that it landed:
 
 ```powershell
 # elevated PowerShell
@@ -149,135 +161,150 @@ sudo dd if=zeroize-live-bookworm-amd64.iso of=/dev/sdX bs=4M status=progress ofl
 
 Replace `/dev/sdX` with the USB stick, **not** a drive you want to keep.
 
-The image boots under Secure Boot: Debian's shim is dual-signed by both the
-Microsoft UEFI CA 2011 and the Microsoft UEFI CA 2023, so it works on firmware
-carrying either certificate after the 2026 expiry of the 2011 CA.
+The image boots under Secure Boot. Debian's shim is signed by both the Microsoft
+UEFI CA 2011 and the Microsoft UEFI CA 2023. It works on firmware carrying
+either certificate, also after the 2011 CA's expiry in 2026.
 
 > [!IMPORTANT]
 > **Non-Windows Secure Boot certificates must be enabled in firmware.**
 >
-> Microsoft operates two Secure Boot CAs with confusingly similar names. The
+> Microsoft runs two Secure Boot CAs with confusingly similar names. The
 > **Windows** UEFI CA signs Windows' own bootloader and nothing else. The
-> **Microsoft** UEFI CA - the third-party one - signs Linux shim, and therefore
+> **Microsoft** UEFI CA, the third-party one, signs Linux shim, and therefore
 > this image.
 >
 > A machine set to trust only the Windows CA will refuse to boot Zeroize with
-> Secure Boot enabled. That is not a fault in the image: the same firmware
-> would reject Ubuntu, Fedora, Clonezilla or any other Linux live medium.
+> Secure Boot enabled. That isn't a fault in the image: the same firmware would
+> reject Ubuntu, Fedora, Clonezilla or any other Linux live medium.
 >
-> Enable the third-party certificate in firmware setup. It is off by default on
-> a growing number of OEM machines, particularly HP business hardware and
-> anything prepared for Device Guard. On HP it is *Security* ->
+> Enable the third-party certificate in firmware setup. It's off by default on a
+> growing number of OEM machines, particularly HP business hardware and anything
+> prepared for Device Guard. On HP it is *Security* ->
 > *Secure Boot Configuration* -> **Enable MS UEFI CA key**, and it needs a BIOS
 > administrator password set first.
 >
-> Per-vendor steps and the full certificate table are in
-> [packaging/iso/README.md](packaging/iso/README.md#if-the-machine-refuses-to-boot-it).
+> Per-vendor steps and the full certificate table are in the
+> [live image guide](packaging/iso/README.md#if-the-machine-refuses-to-boot-it).
 
-Certificates, logs and diagnostics are written to a FAT32 volume labelled
-`ZEROIZE-OUT`, so they survive the live session and can be read on any Windows
-machine afterwards.
+Zeroize writes certificates, logs and diagnostics to a FAT32 volume labelled
+`ZEROIZE-OUT`, so they survive the live session and you can read them on any
+Windows machine afterwards.
 
 **`zeroize-live-bookworm-amd64-usb.img` already contains that volume** as its
-third partition - nothing to add, nothing to plug in. It is created at 1 GiB
-and grown to fill the stick, up to 32 GiB, on first boot. Writing the `.iso`
-instead gives you no such partition, and certificates then land on the live
-tmpfs and are lost at power off.
+third partition, so there's nothing to add or plug in.
+
+It's created at 1 GiB and grown to fill the stick, up to 32 GiB, on first boot.
+Releases ship it compressed as `.img.xz`. If you write the `.iso` instead you
+get no such partition, and certificates land on the live tmpfs and **are lost at
+power off**.
 
 Do **not** add the partition by hand with `diskpart`: it rewrites the hybrid
-partition table and the stick stops booting. Full details in
-[packaging/iso/README.md](packaging/iso/README.md).
+partition table and the stick stops booting. The
+[live image guide](packaging/iso/README.md) explains why.
 
 ---
 
-## Using it
+## Using It
 
 **On the live image** Zeroize starts by itself when the desktop appears. If you
-close it, relaunch it from the desktop icon. There is no authentication prompt:
-the live session carries a polkit rule for its own autologin account, because a
-password prompt that cannot be satisfied would make the appliance unusable.
+close it, start it again from the desktop icon. There's no authentication
+prompt: the live session carries a polkit rule for its own autologin account,
+because a password prompt nobody can answer would make the appliance useless.
 
-**On an installed system** launch **Zeroize Drive Wiper** from the applications
-menu. It runs as root via `pkexec`, so expect an authentication prompt - the
-live image's polkit rule is not shipped in the `.deb`.
+**On an installed system** start **Zeroize Drive Wiper** from the applications
+menu. It runs as root via `pkexec`, so expect an authentication prompt. The live
+image's polkit rule isn't shipped in the `.deb`.
 
-1. Review the drive list. Check serial numbers against the physical drives.
-2. Tick the drives to erase. Protected drives cannot be ticked.
-3. Pick a method per drive, or take the recommendation.
-4. Press **Erase selected**. Enter your name - it is printed on the
-   certificate, is required, and is not pre-filled - then type `ERASE` to
-   confirm.
-5. When the run finishes the certificate is written to `Zeroize Certificates/`
-   on the `ZEROIZE-OUT` volume and can be opened from the result screen.
+1. **Review the drive list.** Check serial numbers against the physical drives.
+2. **Tick the drives to erase.** Protected drives can't be ticked.
+3. **Pick a method per drive,** or take the recommendation.
+4. **Press the erase button.** It counts your picks, for example **Erase 2
+   drive(s)**. Enter your name (it's printed on the certificate, is required,
+   and isn't pre-filled), then type `ERASE` to confirm.
+5. **Open the certificate.** When the run finishes it's written to
+   `Zeroize Certificates/` on the `ZEROIZE-OUT` volume, and you can open it from
+   the result screen.
 
-### Where the certificate goes
+### Where the Certificate Goes
 
-Zeroize looks for **any mounted, writable volume labelled `ZEROIZE-OUT`** - it
-is matched on the filesystem label, not on a device path, so it does not care
-which disk or which port it arrives on. In order:
+Zeroize looks for **any mounted, writable volume labelled `ZEROIZE-OUT`**. It
+matches on the filesystem label, not on a device path, so it doesn't care which
+disk or port the volume arrives on. In order:
 
 1. `certificate.output_directory`, if the configuration sets one explicitly.
 2. A volume labelled `ZEROIZE-OUT`. The USB image carries one as its third
    partition, so in normal use this is always satisfied.
-3. `~/Zeroize Certificates/` - **on the live image that is a tmpfs, and it is
+3. `~/Zeroize Certificates/`. **On the live image that is a tmpfs, and it is
    gone at the next power cycle.**
 
 The live boot medium itself is never chosen, even if it somehow carries the
-label: it is read-only, and failing *after* an erase is much worse than not
+label. It's read-only, and failing *after* an erase is much worse than not
 selecting it in the first place.
 
 > [!TIP]
 > **Use a second USB stick as the certificate destination.** Format a spare
 > stick as FAT32 or exFAT, set its volume label to `ZEROIZE-OUT`, and plug it
-> in. Zeroize will write certificates, logs and diagnostics to it instead of to
-> RAM - so there is nothing to remember to copy off before shutting down, and
-> the certificates leave with the stick rather than with the machine.
+> in. Zeroize writes certificates, logs and diagnostics to it instead of to RAM.
+> There's nothing to remember to copy off before shutting down, and the
+> certificates leave with the stick rather than with the machine.
 >
-> This is the answer when booting from the `.iso` rather than the `.img`, when
-> the boot stick is write-protected, or when certificates should simply live on
-> separate media from the tool. If more than one such volume is mounted, the
+> This is the answer when you boot from the `.iso` rather than the `.img`, or
+> when the boot stick is write-protected. It's also the way to keep certificates
+> on separate media from the tool. If more than one such volume is mounted, the
 > first writable one found is used.
 
-A `READ ME FIRST.txt` is placed in the live session's certificates folder for
-the case where neither applies, saying to copy them off before shutting down.
+If neither applies, the live session's certificates folder has a
+`READ ME FIRST.txt` telling you to copy the files off before shutting down.
 
-### Frozen drives
+### Frozen Drives
 
-Most system firmware issues `SECURITY FREEZE LOCK` to every ATA drive during
-POST. It is a reasonable thing for a BIOS to do - it stops malware locking or
-wiping a disk - but it also blocks the entire ATA security feature set,
-including Secure Erase. On a bench tool the default state of the world is
-therefore "the good method is unavailable", and the ATA specification provides
-no unfreeze command: the state clears only on a power-on reset.
+Most system firmware sends `SECURITY FREEZE LOCK` to every ATA drive during
+POST. It's a reasonable thing for a BIOS to do, since it stops malware locking
+or wiping a disk.
+
+It also blocks the whole ATA security feature set, including Secure Erase. So on
+a bench tool the good method usually starts out unavailable, and the ATA
+specification has no unfreeze command: the state clears only on a power-on
+reset.
 
 Zeroize tries to *cause* a reset without opening the machine, in two stages:
 
 1. **Detach and rescan**, automatically, during the first scan and before the
-   drive list is drawn. It writes to `delete` in sysfs and rescans every SCSI
-   host; on many controllers the re-attach performs a `COMRESET` that clears
-   the freeze. It takes a few seconds and disturbs nothing visible. Set
-   `safety.auto_unfreeze_on_scan` to `false` to skip it.
-2. **A three-second suspend**, only if you ask. If the bus reset does not clear
-   it, the **Try to unfreeze** button on the drive row offers an S3 cycle,
-   after saying plainly that the screen will go blank and the machine will
-   appear to be off. S3 removes power from the drive, which clears the freeze
-   where a reset will not.
+   drive list is drawn.
 
-The suspend is never automatic, because S3 also cuts power to the **USB**
-controller: on resume the bus re-enumerates, and if the boot stick returns
-under a different device node the live filesystem stops responding and the
-machine has to be rebooted. A short suspend survives this in practice; a long
-one does not. If neither stage works, ATA Sanitize, a whole-device discard and
-a software overwrite are all unaffected by the freeze.
+   It writes to `delete` in sysfs and rescans every SCSI host. On many
+   controllers the re-attach performs a `COMRESET` that clears the freeze.
+
+   It takes a few seconds and disturbs nothing visible. Set
+   `safety.auto_unfreeze_on_scan` to `false` to skip it.
+2. **A three-second suspend**, only if you ask. If the bus reset doesn't clear
+   it, the **Try to unfreeze** button on the drive row offers an S3 cycle. First
+   it says plainly that the screen will go blank and the machine will appear to
+   be off.
+
+   S3 removes power from the drive, which clears the freeze where a reset won't.
+
+The suspend is **never automatic**, because S3 also cuts power to the **USB**
+controller.
+
+On resume the bus re-enumerates, and if the boot stick returns under a different
+device node, the live filesystem stops responding and you have to reboot. A
+short suspend survives this in practice, a long one doesn't. If neither stage
+works, ATA Sanitize, a whole-device discard and a software overwrite are all
+unaffected by the freeze.
+
+On the command line, `zeroize unfreeze` only suspends if you add `--suspend`. An
+NVMe controller that refuses Sanitize needs it too, and the suspend affects every
+drive attached.
 
 A drive may come back under a different name after either stage, so the list is
 always rescanned afterwards.
 
-### Exporting diagnostics
+### Exporting Diagnostics
 
-The toolbar's export button - and `zeroize diagnostics` - collects everything
-needed to investigate a problem somewhere other than the machine it happened
-on, and writes it to the `ZEROIZE-OUT` volume:
+The toolbar's export button, or `zeroize diagnostics`, collects what you need to
+investigate a problem somewhere other than the machine it happened on, and
+writes it to the `ZEROIZE-OUT` volume:
 
 ```
 README.txt     what this is, and every drive detected
@@ -290,10 +317,10 @@ config.json    the configuration actually in force
 ```
 
 Every command it runs is a read. On the live image `/var/log` is a tmpfs, so
-without this the log of a failed run is gone at the next power cycle - which is
-exactly when it is worth reading.
+without this export the log of a failed run is gone at the next power cycle,
+which is exactly when it's worth reading.
 
-### From the command line
+### From the Command Line
 
 ```sh
 sudo zeroize list          # every drive, its registers, and what it supports
@@ -333,14 +360,16 @@ for them is held back too.
 
 ---
 
-## The certificate
+## The Certificate
 
-One PDF per run. Page 1 carries the organisation block, the machine, the
+You get one PDF per run. Page 1 carries the organisation block, the machine, the
 operator, and a table listing **every drive in the run** with its serial number,
-method and result. Each drive then gets a detail section - attributes, disk
-information, the full pass list with per-pass outcomes, and the partition layout
-it had before erasure - followed by the host's system and hardware details and,
-optionally, an appendix of every command issued.
+method and result.
+
+Each drive then gets a detail section: attributes, disk information, the full
+pass list with per-pass outcomes, and the partition layout it had before
+erasure. After that come the host's system and hardware details and, optionally,
+an appendix of every command issued.
 
 Filenames follow the established shape:
 
@@ -349,16 +378,16 @@ Certificate-DD56419883A62-Success-2026-07-30-10-08-22.pdf
 Certificate-DD56419883A62_Y0V0A01ATU18-Success-2026-09-26-14-22-05.pdf
 ```
 
-Past four serials the *filename* collapses to `..._and-8-more`; the document and
+Past four serials the *filename* collapses to `..._and-8-more`. The document and
 the JSON sidecar always list every one.
 
-A `.json` sidecar is written alongside each PDF for ingestion by an asset system.
+A `.json` sidecar is written next to each PDF, for an asset system to read.
 
-### Naming the organisation
+### Naming the Organisation
 
-Zeroize is unbranded to any particular organisation - the certificate says who
-performed the erase, and that is site configuration rather than something baked
-into the build. Edit `/etc/zeroize/config.json`:
+Zeroize doesn't carry any organisation's brand. The certificate says who
+performed the erase, and that's your site configuration rather than something
+baked into the build. Edit `/etc/zeroize/config.json`:
 
 ```json
 {
@@ -373,15 +402,15 @@ into the build. Edit `/etc/zeroize/config.json`:
 }
 ```
 
-Blank fields are omitted from the certificate rather than printed empty. A
+Blank fields are left off the certificate rather than printed empty. A
 per-operator overlay at `~/.config/zeroize/config.json` takes precedence, and
-merging is recursive - setting only `organisation.operator` there keeps every
+merging is recursive: setting only `organisation.operator` there keeps every
 other field from the site file. Both files are marked as configuration in the
 packages, so an upgrade never overwrites them.
 
 ---
 
-## Configuration reference
+## Configuration Reference
 
 | Section | Key | Default | Meaning |
 |---|---|---|---|
@@ -404,7 +433,7 @@ packages, so an upgrade never overwrites them.
 | | `auto_unfreeze_on_scan` | `true` | Clear ATA security freezes during the first scan |
 
 `allow_mounted_devices` never applies to the drive carrying the running system.
-That interlock cannot be configured off.
+That interlock **cannot** be configured off.
 
 ---
 
@@ -418,10 +447,10 @@ python3 build.py iso     # needs live-build (Debian/Ubuntu host, root)
 python3 build.py all     # deb + rpm
 ```
 
-`stage` works anywhere, including Windows, so the tree can be assembled and
-inspected without a Linux host. The ISO builds under **WSL2** (not WSL1) as
-long as the scratch tree stays on the Linux filesystem rather than `/mnt/c` -
-see [packaging/iso/README.md](packaging/iso/README.md). In containers:
+`stage` works anywhere, including Windows, so you can assemble and inspect the
+tree without a Linux host. The ISO builds under **WSL2** (not WSL1) as long as
+the scratch tree stays on the Linux filesystem rather than `/mnt/c`, as the
+[live image guide](packaging/iso/README.md) explains. In containers:
 
 ```sh
 docker run --rm -v "$PWD":/src -w /src debian:12 \
@@ -433,12 +462,12 @@ docker run --rm -v "$PWD":/src -w /src fedora:40 \
 
 The application installs as a plain package tree at `/usr/lib/zeroize` with a
 launcher at `/usr/bin/zeroize`, rather than into a Python site-packages
-directory - those differ across the four target distributions and, on Fedora and
-RHEL, embed the Python minor version. The `.deb` and the `.rpm` install
-byte-identical trees.
+directory. Those directories differ across the four target distributions and, on
+Fedora and RHEL, embed the Python minor version. The `.deb` and the `.rpm`
+install byte-identical trees.
 
 The logo and every icon are generated at build time from
-[`zeroize/branding.py`](zeroize/branding.py), so there is exactly one definition
+[`zeroize/branding.py`](zeroize/branding.py), so there's exactly one definition
 of the mark and no binary asset that can drift out of step with it.
 
 ### Development
@@ -447,46 +476,46 @@ of the mark and no binary asset that can drift out of step with it.
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
 
-python -m pytest                          # 121 tests, no hardware needed
+python -m pytest                          # no hardware needed
 python -m ruff check zeroize/ tools/
 python tools/make_sample_certificate.py   # render a sample for layout review
 sudo python -m zeroize --simulate         # the interface, against fake drives
 ```
 
-`--simulate` covers the awkward capability combinations on purpose: a drive with
-Format NVM but no Sanitize, one with Sanitize but no Format, one with neither, a
-BIOS-frozen SATA disk, a spinning disk, and a protected system disk.
+`--simulate` covers the awkward capability combinations on purpose. You get a
+drive with Format NVM but no Sanitize, one with Sanitize but no Format, one with
+neither, a BIOS-frozen SATA disk, a spinning disk, and a protected system disk.
 
 ---
 
-## Safety model
+## Safety Model
 
 Five interlocks, in the order they apply:
 
 1. **Discovery** marks any drive carrying root, `/boot`, `/usr`, `/var`, active
-   swap or the live medium. Such a drive is shown but can never be ticked.
+   swap or the live medium. You can see such a drive but never tick it.
 2. **The confirmation dialog** lists each drive's path, product, serial and
-   method, and requires the operator to type a phrase. A second "Are you sure?"
-   button teaches people to click twice without reading; typing does not.
-3. **The engine re-checks everything** immediately before issuing any command -
-   the protection flag, and that the method is one the drive said it supports.
-   The scan could be minutes old and a drive could have been hot-plugged since.
+   method, and makes you type a phrase. A second "Are you sure?" button teaches
+   people to click twice without reading; typing doesn't.
+3. **The engine re-checks everything** right before issuing any command: the
+   protection flag, and that the method is one the drive said it supports. The
+   scan could be minutes old and a drive could have been hot-plugged since.
 4. **The kernel** refuses an exclusive open of a mounted device, which stops a
    software overwrite independently of anything above.
 5. **Every command is logged before it runs**, with its full argument vector, to
    `/var/log/zeroize/`, in CMTrace format, one timestamped file per run.
 
-Cancellation is honest about its limits. A software overwrite stops between
-blocks. Firmware commands - Sanitize, Secure Erase - are not interruptible by
+Cancel has limits, and the interface says so. A software overwrite stops between
+blocks. Firmware commands (Sanitize, Secure Erase) can't be interrupted by
 design: the drive is unusable until they complete, so "cancel" there means "stop
-waiting and report", never "stop erasing". The interface says so.
+waiting and report", **never** "stop erasing".
 
-### If an ATA Secure Erase is interrupted
+### If an ATA Secure Erase Is Interrupted
 
 ATA Secure Erase arms the drive with a password before erasing. If the erase is
-interrupted between those two steps, the drive is left locked. The password is a
-fixed, documented constant for exactly this reason, and is written to the log at
-every step:
+interrupted between those two steps, **the drive is left locked**. For exactly
+this reason the password is a fixed, documented constant, and it is written to
+the log at every step:
 
 ```sh
 hdparm --user-master u --security-disable Zeroize /dev/sdX
@@ -496,23 +525,23 @@ hdparm --user-master u --security-disable Zeroize /dev/sdX
 
 ## Requirements
 
-- Linux, x86-64. Debian 12+, Ubuntu 22.04+, Fedora 38+, RHEL 9+, openSUSE Leap 15.5+.
+- Linux, x86-64. Debian 12+, Ubuntu 24.04+, Fedora 40+. On anything else, use the live USB.
 - Python 3.11 or newer.
-- GTK 4.8+, libadwaita 1.2+, PyGObject - for the interface. The CLI needs none of them.
+- GTK 4.8+, libadwaita 1.2+ and PyGObject for the interface. The CLI needs none of them.
 - `nvme-cli`, `hdparm`, `sg3_utils`, `util-linux` (`lsblk`, `blkid`, `partx`,
   `blockdev`, `blkdiscard`), and `udev` for `udevadm`. `dmidecode`,
   `smartmontools` and `parted` are recommended.
 - Root. The desktop launcher uses `pkexec`.
 
-### Known limitations
+### Known Limitations
 
-- **USB-to-NVMe enclosures** frequently do not pass the NVMe admin command set
+- **USB-to-NVMe enclosures** often don't pass the NVMe admin command set
   through, so no NVMe method is offered for a drive behind one. Connect it
   directly, or use a software overwrite.
-- **eMMC and SD media** are enumerated and can be overwritten, but have no
-  firmware purge command to offer.
-- **Hardware RAID volumes** are erased as presented by the controller. Zeroize
-  cannot reach the member drives behind it.
+- **eMMC and SD media** are listed and can be overwritten, but have no firmware
+  purge command to offer.
+- **Hardware RAID volumes** are erased as the controller presents them. Zeroize
+  can't reach the member drives behind it.
 
 ---
 
@@ -536,5 +565,6 @@ build.py               the single build entrypoint
 ```
 
 The discovery, erase and certificate layers never import the interface, so the
-CLI works on a machine with no desktop stack installed - which is what makes
-`zeroize list` usable over SSH.
+CLI works on a machine with no desktop stack installed. That's what makes
+`zeroize list` usable over SSH. For the reasoning behind the design, read the
+[architecture notes](docs/OVERVIEW.md) and the [file index](docs/INDEX.md).
