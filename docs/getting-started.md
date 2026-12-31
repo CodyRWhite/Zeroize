@@ -16,7 +16,7 @@ All files are on the [releases page](https://github.com/CodyRWhite/Zeroize/relea
 | To boot a machine from USB and erase its drives | `zeroize-live-bookworm-amd64-usb.img.xz` |
 | A plain ISO image, with no partition for certificates | `zeroize-live-bookworm-amd64.iso` |
 | To install on Debian or Ubuntu | `zeroize_1.1.0_all.deb` |
-| To install on Fedora or openSUSE Tumbleweed | `zeroize-1.1.0-1.noarch.rpm` |
+| To install on Fedora | `zeroize-1.1.0-1.noarch.rpm` |
 
 For most jobs you want the USB image. It boots to a desktop with Zeroize already running, and it has a partition called `ZEROIZE-OUT` where certificates, logs and diagnostics are saved. There's nothing to install on the machine.
 
@@ -96,11 +96,10 @@ Debian or Ubuntu:
 sudo apt install ./zeroize_1.1.0_all.deb
 ```
 
-Fedora or openSUSE Tumbleweed:
+Fedora:
 
 ```sh
-sudo dnf install ./zeroize-1.1.0-1.noarch.rpm     # Fedora
-sudo zypper install ./zeroize-1.1.0-1.noarch.rpm  # openSUSE Tumbleweed
+sudo dnf install ./zeroize-1.1.0-1.noarch.rpm
 ```
 
 Start **Zeroize Drive Wiper** from the applications menu. It runs as root through `pkexec`, so you're asked to authenticate.
@@ -113,7 +112,7 @@ An upgrade keeps your `/etc/zeroize/config.json`. On Debian and Ubuntu, `apt rem
 
 ## Requirements
 
-- **Linux on x86-64**, with `python3` 3.11 or newer. Debian 12, Ubuntu 24.04, Fedora 40 and openSUSE Tumbleweed have what the packages ask for. On anything older, use the live USB.
+- **Linux on x86-64**, with `python3` 3.11 or newer. Debian 12, Ubuntu 24.04, Fedora 40 and newer versions of them have what the packages ask for. On anything else, use the live USB.
 - **For the window:** GTK 4.8+, libadwaita 1.2+ and PyGObject. The command line needs none of them.
 - **For the certificate:** ReportLab. The packages take it, and everything else, from your distribution. Nothing is bundled.
 - **Tools:** `nvme-cli`, `hdparm`, `sg3_utils`, `util-linux` and `udev`. `dmidecode`, `smartmontools` and `parted` are recommended.

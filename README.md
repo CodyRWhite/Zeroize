@@ -48,7 +48,6 @@ Get the files from the [releases page](https://github.com/CodyRWhite/Zeroize/rel
 ```sh
 sudo apt install ./zeroize_1.1.0_all.deb           # Debian, Ubuntu
 sudo dnf install ./zeroize-1.1.0-1.noarch.rpm      # Fedora
-sudo zypper install ./zeroize-1.1.0-1.noarch.rpm   # openSUSE Tumbleweed
 ```
 
 Then start **Zeroize Drive Wiper** from the applications menu.
@@ -72,7 +71,7 @@ sudo dd if=zeroize-live-bookworm-amd64-usb.img of=/dev/sdX bs=4M status=progress
 ## Requirements
 
 - Linux on x86-64, run as root.
-- Python 3.11 or newer. The packages suit Debian 12, Ubuntu 24.04, Fedora 40 and openSUSE Tumbleweed. On anything older, use the live USB.
+- Python 3.11 or newer. The packages suit Debian 12, Ubuntu 24.04, Fedora 40 and newer versions of them. On anything else, use the live USB.
 - GTK 4.8+, libadwaita 1.2+ and PyGObject for the window. The command line needs none of them.
 
 ## Known Limitations
