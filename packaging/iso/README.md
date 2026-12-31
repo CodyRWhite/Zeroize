@@ -55,7 +55,7 @@ sudo apt update
 sudo apt install -y live-build xorriso dpkg-dev python3
 
 # Build the .deb first. The repo can stay on the Windows drive for this part.
-cd "/mnt/d/DevOps/Application Tools/src/Zeroize"
+cd /mnt/d/src/Zeroize          # your own clone, here D:\src\Zeroize in Windows
 python3 build.py deb
 
 # Build the ISO. The scratch tree must be on the Linux filesystem.
