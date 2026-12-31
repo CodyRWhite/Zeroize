@@ -31,6 +31,8 @@ on:
   # request. The whole run takes about a minute, so every pull request gets it.
   pull_request:
   workflow_dispatch:
+  # Release runs the same checks on the tagged commit.
+  workflow_call:
 
 permissions:
   contents: read

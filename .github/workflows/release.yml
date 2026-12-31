@@ -18,8 +18,27 @@ permissions:
   contents: read
 
 jobs:
+  on-main:
+    name: Tag is on main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse a tag that main does not contain
+        if: github.ref_type == 'tag'
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
   packages:
     name: Build packages
+    needs: [on-main, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -74,6 +93,7 @@ jobs:
 
   image:
     name: Live image
+    needs: [on-main, checks]
     # The same build the Live ISO workflow runs by hand. Calling it here means
     # the release has the image before it publishes, rather than hoping.
     uses: ./.github/workflows/iso-build.yml
