@@ -182,7 +182,7 @@ def read_scsi_sanitize_support(device_path: str) -> bool:
     combined = f"{result.stdout}\n{result.stderr}".lower()
     if "invalid" in combined or "illegal request" in combined or "not supported" in combined:
         return False
-    return result.ok
+    return result.ok and not result.skipped
 
 
 def enrich_ata_devices(devices: list[Device]) -> None:

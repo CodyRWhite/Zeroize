@@ -13,7 +13,7 @@ carry docstrings covering their design and their traps, and the
 | [`zeroize/models.py`](../zeroize/models.py) | The data model shared by every layer: `Device`, `EraseMethod`, `EraseResult`, `RunSummary`, and the size/duration formatters. |
 | [`zeroize/config.py`](../zeroize/config.py) | Layered configuration and the organisation block printed on certificates. |
 | [`zeroize/paths.py`](../zeroize/paths.py) | Where logs, certificates and configuration live. Resolves the *invoking* user under `pkexec`, so certificates don't land in root's home. |
-| [`zeroize/process.py`](../zeroize/process.py) | The only module that runs an external command. Audit trail, dry-run switch, heartbeat runner. |
+| [`zeroize/process.py`](../zeroize/process.py) | The only module that runs an external command. Audit trail, dry-run and simulation guards, heartbeat runner. |
 | [`zeroize/logging_setup.py`](../zeroize/logging_setup.py) | CMTrace-format logging, one timestamped file per run. |
 | [`zeroize/cli.py`](../zeroize/cli.py) | Argument parsing, privilege check, and the `list` / `config` / `diagnostics` / `unfreeze` / `erase` subcommands. |
 | [`zeroize/__main__.py`](../zeroize/__main__.py) | `python -m zeroize`. |
@@ -88,5 +88,6 @@ carry docstrings covering their design and their traps, and the
 | [`tests/test_nvme_state.py`](../tests/test_nvme_state.py) | Controller state the capability registers don't tell you. |
 | [`tests/test_packaging.py`](../tests/test_packaging.py) | The version declarations agree. |
 | [`tests/test_ui_contracts.py`](../tests/test_ui_contracts.py) | Contracts the interface must keep, checked without starting GTK. |
+| [`tests/test_safe_modes.py`](../tests/test_safe_modes.py) | `--dry-run` and `--simulate` change nothing: every command, `/sys` write and device open. |
 | [`tools/make_sample_certificate.py`](../tools/make_sample_certificate.py) | Renders a sample certificate for layout review. |
 | [`tools/Verify-UsbMedium.ps1`](../tools/Verify-UsbMedium.ps1) | Reads a written USB stick back and proves it matches the ISO byte for byte. |

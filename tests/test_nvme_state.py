@@ -80,6 +80,7 @@ class _Result:
         self.ok = ok
         self.stdout = stdout
         self.stderr = stderr
+        self.skipped = False
 
 
 @pytest.mark.parametrize(

@@ -47,7 +47,7 @@ paths can be tested without a display.
 through it, which buys three things scattered `subprocess.run` calls wouldn't:
 
 - A complete audit trail, written *before* each command runs.
-- One global dry-run switch.
+- One place that holds commands back in a dry run or a simulation.
 - Consistent handling of a missing tool.
 
 ## Key Decisions

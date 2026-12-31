@@ -199,6 +199,23 @@ class TestRendering:
         assert device.partitions == []
         self._render(tmp_path, _summary([_result(device)]))
 
+    def test_partial_report_points_at_the_word_in_the_result_column(self, tmp_path, monkeypatch):
+        from zeroize.certificate import pdf
+
+        texts: list[str] = []
+
+        class Recording(pdf.Paragraph):
+            def __init__(self, text, *args, **kwargs):
+                texts.append(text)
+                super().__init__(text, *args, **kwargs)
+
+        monkeypatch.setattr(pdf, "Paragraph", Recording)
+        erased = _result(_device("AAA", 0))
+        failed = _result(_device("BBB", 1), succeeded=False)
+        self._render(tmp_path, _summary([erased, failed]))
+
+        assert any(f"drives marked {erased.result_word} below" in text for text in texts)
+
     def test_renders_with_a_populated_organisation_block(self, tmp_path):
         from zeroize.certificate.pdf import render_certificate
 

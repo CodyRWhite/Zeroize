@@ -5,7 +5,7 @@
 <policyconfig>
 
   <vendor>Zeroize</vendor>
-  <vendor_url>https://github.com/zeroize/zeroize</vendor_url>
+  <vendor_url>https://github.com/CodyRWhite/Zeroize</vendor_url>
   <icon_name>io.zeroize.Zeroize</icon_name>
 
   <!--

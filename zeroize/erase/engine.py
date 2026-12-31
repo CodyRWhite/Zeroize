@@ -33,7 +33,7 @@ from ..discovery import collect_hardware_info, collect_system_info, machine_iden
 from ..discovery.identity import confirm_identity
 from ..logging_setup import get_logger
 from ..models import Device, EraseMethod, EraseResult, JobState, PassResult, RunSummary
-from ..process import is_dry_run, run
+from ..process import rehearsal_mode, run
 from . import ata_ops, nvme_ops, overwrite
 from .context import EraseOutcome, JobContext, ProgressUpdate
 from .methods import (
@@ -105,7 +105,7 @@ class EraseRun:
             "Starting %d erase job(s) with a concurrency of %d%s",
             len(self._assignments),
             workers,
-            " (DRY RUN)" if is_dry_run() else "",
+            f" ({rehearsal_mode().upper()})" if rehearsal_mode() else "",
         )
 
         self._executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="erase")
@@ -205,6 +205,7 @@ class EraseRun:
             commands=context.commands,
             uninterrupted=not self._cancel_event.is_set(),
             bytes_written=outcome.bytes_written,
+            rehearsal="simulation" if device.simulated else rehearsal_mode(),
         )
 
         with self._results_lock:
@@ -284,7 +285,10 @@ class EraseRun:
         #     merely gone away fails loudly and is not the danger; a different
         #     drive inheriting the number is, and nothing else in this
         #     preflight would notice it.
-        moved = confirm_identity(device)
+        #
+        #     An invented drive has no such place to be: looking it up would
+        #     compare its serial with a real drive's and always refuse.
+        moved = "" if device.simulated else confirm_identity(device)
         if moved:
             return moved
 
@@ -313,6 +317,8 @@ class EraseRun:
     def _unmount_all(self, context: JobContext) -> str:
         """Unmount every filesystem on the device. Empty string means success."""
         device = context.device
+        if device.simulated:
+            return ""
 
         def collect(partitions) -> list[str]:
             found: list[str] = []
@@ -335,7 +341,8 @@ class EraseRun:
             result = run(argv, timeout=60.0)
             if not result.ok and not result.skipped:
                 return f"could not unmount {path}: {result.failure_summary}"
-            _log.info("Unmounted %s", path)
+            if not result.skipped:
+                _log.info("Unmounted %s", path)
 
         return ""
 
@@ -354,6 +361,9 @@ def _refresh_kernel_view(context: JobContext) -> None:
     did its work.
     """
     from ..discovery import refresh_stale_caches
+
+    if context.device.simulated or rehearsal_mode():
+        return
 
     for argv in (["blockdev", "--rereadpt", context.device.path],):
         context.record_command(argv)

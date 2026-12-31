@@ -11,9 +11,12 @@ a tool whose real code path is irreversible:
   gating logic is exercised against cases that are rare on any one bench.
 * The certificate layout can be regression-checked against a known input.
 
-Simulated devices carry ``simulated=True``, which the erase engine checks before
-issuing any command, so a simulated run can never reach real hardware even if a
-device path happens to collide with something real.
+The paths below collide with real ones on most machines, so two things keep a
+simulated run away from hardware. ``--simulate`` turns on
+:func:`zeroize.process.set_simulation`, which holds back every command that
+opens a drive and every write below ``/sys``. And the devices carry
+``simulated=True``, which the erase, unfreeze and diagnostics code checks as
+well.
 """
 
 from __future__ import annotations
