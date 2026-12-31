@@ -2,7 +2,7 @@
 
 Sooner or later someone asks what happened to that old drive. The certificate is your answer: a PDF that says which drives were in the run, what was done to them and how it went.
 
-Every real run writes one, also when a drive fails. A dry run or a simulation erases nothing, so it writes no certificate.
+Every real run writes one, also when a drive fails. Erase several drives together and one file covers them all. A dry run or a simulation erases nothing, so it writes no certificate.
 
 ## Certificate or Report
 
@@ -17,7 +17,13 @@ The name also holds the serial numbers, the outcome (`Success`, `Partial` or `Fa
 Certificate-DD56419883A62-Success-2026-07-30-10-08-22.pdf
 ```
 
-With more than four serial numbers the name shows the first four and how many more there are. A very long name is shortened further. The document still lists every drive.
+With several drives, every serial number goes into the name:
+
+```text
+Certificate-DD56419883A62_Y0V0A01ATU18-Success-2026-09-26-14-22-05.pdf
+```
+
+With more than four serial numbers the name shows the first four and how many more there are, as in `..._and-8-more`. A very long name is shortened further. The document and the `.json` file still list every drive.
 
 The heading inside says the same thing: **ERASE CERTIFICATE**, **ERASE REPORT - PARTIALLY CERTIFIED** or **ERASE REPORT - NOT CERTIFIED**.
 
@@ -43,13 +49,18 @@ The first of these that applies:
 3. `Zeroize Certificates` in the home folder of the person who started Zeroize.
 4. A fallback under `/var/lib/zeroize`.
 
-On the live image, the home folder is in memory. **Anything saved there is gone at power off.** The result screen shows the full path, so check it before you shut down.
+Zeroize matches the volume by its filesystem label, not by a device path, so the disk or port doesn't matter. If more than one volume has the label, the first writable one found is used. The live boot medium is never chosen, even if it carries the label: it can't be written to, and finding that out after an erase would be too late.
+
+> [!TIP]
+> **A second USB stick makes a good destination.** Format it as FAT32 or exFAT, label it `ZEROIZE-OUT` and plug it in. Certificates, logs and diagnostics go to it instead of to memory, and they leave with the stick rather than with the machine. This is the answer when you boot from the `.iso`, or when the boot stick is write-protected.
+
+On the live image, the home folder is in memory. **Anything saved there is gone at power off.** The result screen shows the full path, so check it before you shut down. A `READ ME FIRST.txt` in the live session's `Zeroize Certificates` folder says to copy the files off.
 
 The command line option `--certificate-dir` picks a folder for one run.
 
 ## Put Your Organisation on It
 
-Edit `/etc/zeroize/config.json`:
+Zeroize carries no organisation's brand. The certificate says who did the erase, and that comes from your settings. Edit `/etc/zeroize/config.json`:
 
 ```json
 {
@@ -64,7 +75,7 @@ Edit `/etc/zeroize/config.json`:
 }
 ```
 
-Blank fields are left off.
+Blank fields are left off. A per-person file at `~/.config/zeroize/config.json` wins over this one, key by key. See [Settings](command-line.md#settings). The packages mark `/etc/zeroize/config.json` as a configuration file, so an upgrade doesn't overwrite your changes.
 
 On the live USB, an edit made in the running session is **gone after a restart**. Make it before you erase, each time you boot.
 

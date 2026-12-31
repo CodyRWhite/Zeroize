@@ -23,6 +23,8 @@ Zeroize blocks a drive when it finds one of these on it:
 
 Read-only devices can't be erased either. You can see a protected drive in the list, but you can't select it, and no setting turns that off.
 
+The check goes by what's actually mounted, not by device names. On a live USB the stick is often `/dev/sda` while the drive to erase is `/dev/nvme0n1`, so a guess by name would get it backwards.
+
 > [!WARNING]
 > **Everything else is fair game.** A drive holding another operating system, backups, or part of a RAID or storage pool that isn't mounted right now can be selected and erased. The check looks at mount points and swap, not at what the data is. On unusual storage layouts, ZFS for example, don't count on the system drive being detected. Check the list yourself.
 
@@ -36,7 +38,7 @@ A drive with mounted filesystems that aren't system paths is refused when the ru
 4. **Press Erase.** The button says how many drives you picked. The dialog lists each drive's path, product, serial number, size and method. **This is the last chance to stop.**
 5. **Enter your name.** It's printed on the certificate. Account names such as `root` or `user` aren't accepted.
 6. **Type `ERASE`** and press the **Erase** button.
-7. **Open the certificate** when the run finishes, and check the result of every drive.
+7. **Open the certificate** when the run finishes, and check the result of every drive. The result screen has **Open certificate** and **Open certificate folder** buttons.
 
 The settings can change the word to type, or turn off the typed word or the name. See [Command Line and Settings](command-line.md#settings).
 
@@ -58,6 +60,11 @@ Just before a drive is erased, Zeroize reads the serial number at that path agai
 It also refuses a drive that is marked as the system drive or read-only, a method the drive doesn't support, and mounted filesystems unless the settings allow unmounting. These go by the last scan, so rescan after you plug in, mount or unmount anything.
 
 A drive that fails a check is not erased, and the report says why.
+
+Two more safeguards sit underneath:
+
+- **The kernel** refuses an exclusive open of a mounted device, which stops a software overwrite whatever the checks above decided.
+- **Every command is logged before it runs**, with all its arguments, to `/var/log/zeroize/` in CMTrace format, one timestamped file per run.
 
 ## After a Run
 
